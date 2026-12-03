@@ -1,0 +1,17 @@
+/* The small uppercase label above a title ("01 // What is Lucy"). */
+
+.kicker {
+    margin: 0 0 16px;
+
+    color: var(--color-text-sec);
+
+    font-family: var(--font-brand);
+    font-size: 0.8rem;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.kicker__sep {
+    color: var(--color-highlight);
+}
