@@ -36,10 +36,12 @@ export const CARRY = new THREE.Vector3(-0.12, 0.27, 0);
 export const PHONE_BASE = 0.66;
 export const REST_COMPACT = new THREE.Vector3(-0.08, 0.17, 0.06);
 export const CARRY_COMPACT = new THREE.Vector3(-0.04, 0.3, 0);
-/* Wide screens: logo height above the base, base inset from the right edge, and the arm's max share of the width. */
+/* Wide screens: the arm stands in the hero's right two thirds. Its base's x as a share of the width,
+   its shoulder-to-logo height (m) drawn as this share of the screen under the header, and its max share of the width. */
+export const ARM_BASE_X = 0.74;
 export const LOGO_HEIGHT = 0.27;
-export const ARM_INSET = 0.09;
-export const ARM_MAX_WIDTH_SHARE = 0.4;
+export const ARM_HEIGHT_SHARE = 0.7;
+export const ARM_MAX_WIDTH_SHARE = 0.5;
 /* Wide screen hero pick: extra wrist roll, and jaws opened wider or closed tighter than measured (negative for less). */
 export const HERO_ROLL = 0.2;
 export const HERO_GRIPPER = { open: 0, closed: 0 };
