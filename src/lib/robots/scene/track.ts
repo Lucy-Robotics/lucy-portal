@@ -1,6 +1,6 @@
-import { FINALE_ENTRY, PERCH_OVERFLOW } from "../config.ts";
-import { smoothstep } from "../math.ts";
-import { toRect, viewHeight, viewWidth, type Rect } from "./screen.ts";
+import { FINALE_ENTRY, PERCH_DROP, PERCH_OVERFLOW } from "../config.ts";
+import { clamp, smootherstep } from "../math.ts";
+import { lerpRect, toRect, viewHeight, viewWidth, type Rect } from "./screen.ts";
 
 type Kind = "box" | "perch" | "finale";
 
@@ -15,7 +15,10 @@ type TrackPage = {
 
 export type TrackFrame = {
     drawRect: Rect;
+    /* Null when perched: the arm has the whole screen. */
     clipRect: Rect | null;
+    /* How much the clip's corners are cut, 0 -> 1 as it closes on a frame. */
+    chamfer: number;
     station: string;
     glided: boolean;
     boxed: boolean;
@@ -32,7 +35,7 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
     const spot = (perch: HTMLElement, box: Rect, headerBottom: number): Rect => {
         const { left, width } = perch.getBoundingClientRect();
         const top = stage?.getBoundingClientRect().top ?? headerBottom;
-        return { left, width, height: box.height, top: headerBottom + box.top - top };
+        return { left, width, height: box.height, top: headerBottom + box.top - top + PERCH_DROP * box.height };
     };
 
     const stations = (headerBottom: number): Station[] => {
@@ -84,12 +87,12 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
                 return top + height * (1 + grow) > headerBottom && top - height * grow < viewHeight()
                     && left + width * (1 + grow) > 0 && left - width * grow < viewWidth();
             };
-            const glide = (range: { from: number; to: number }) => (reduceMotion ? (t < 0.5 ? 0 : 1) : smoothstep(t, range.from, range.to));
             const frameAt = (at: Station, overrides: Partial<TrackFrame> = {}): TrackFrame => {
                 const framed = at.kind !== "perch";
                 const frame = {
                     drawRect: at.rect,
                     clipRect: framed ? at.rect : null,
+                    chamfer: framed ? 1 : 0,
                     station: keyOf(at),
                     glided: true,
                     boxed: at.kind === "box",
@@ -109,13 +112,23 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
                 const rising = { ...b, rect: { ...b.rect, top: b.rect.top + below } };
                 return frameAt(rising, { perch: b.anchor.top <= middle ? b.index : null });
             }
+            // Into the finale: the arm waits at its perch until InMoov's frame rises to it, and settles into
+            // the frame as the clip closes in on it. Once framed, the camera pans to InMoov (view 1).
             if (a.kind === "perch" && b.kind === "finale") {
-                const armOut = glide(FINALE_ENTRY.armOut);
-                const inmoovIn = glide(FINALE_ENTRY.inmoovIn);
-                const arm = armOut < 1;
-                const frame = frameAt(arm ? a : b, { reveal: arm ? 1 - armOut : inmoovIn });
-                frame.onScreen &&= arm || inmoovIn > 0;
-                return frame;
+                // The scroll left before the finale is centred, past `settled` px short of it, in px.
+                const left = Math.max(0, centerY(b.anchor) - middle - FINALE_ENTRY.settled);
+                if (left >= FINALE_ENTRY.close) return frameAt(a);
+                const close = reduceMotion ? 1 : smootherstep(1 - clamp(left / FINALE_ENTRY.close, 0, 1), 0, 1);
+                if (close >= 1) return frameAt(b);
+                const screen = { left: -1, top: -1, width: viewWidth() + 2, height: viewHeight() + 2 };
+                const drawRect = lerpRect(a.rect, b.rect, close);
+                return frameAt(b, {
+                    drawRect,
+                    clipRect: lerpRect(screen, b.rect, close),
+                    chamfer: close,
+                    onScreen: visible(drawRect, true),
+                    view: 0,
+                });
             }
             if (a.kind === "perch" && b.kind === "perch") return frameAt(centred);
 

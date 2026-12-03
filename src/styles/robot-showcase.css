@@ -12,9 +12,9 @@
     margin: 0;
 }
 
-/* See-through so the page grid shows inside: only the chamfer's border ring remains. */
+/* Filled like InMoov's frame (home/finale.css); hidden until the arm lands. */
 .robot-showcase__frame[data-live] {
-    background: none;
+    background-color: var(--color-bg-comp);
     opacity: 0;
 
     transition: opacity 0.5s ease;

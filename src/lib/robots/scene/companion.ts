@@ -53,7 +53,8 @@ export function createCompanion(so101: Arm, reduceMotion: boolean) {
             return busy();
         },
 
-        step(dt: number, { free, jaws }: { free: boolean; jaws: { open: number; closed: number } }) {
+        /* `free`: the arm is at rest, empty-handed or holding. `holding`: the logo is in its jaws, so they stay shut. */
+        step(dt: number, { free, holding = false, jaws }: { free: boolean; holding?: boolean; jaws: { open: number; closed: number } }) {
             if (!busy()) return false;
             time += dt;
             if (cut) {
@@ -66,6 +67,7 @@ export function createCompanion(so101: Arm, reduceMotion: boolean) {
             if (cut) addOffsets(offsets, cut.gesture, cut.at + cut.out, 1 - smoothstep(cut.out, 0, COMPANION.blend));
             for (const [name, offset] of offsets) {
                 if (name === "jaws") {
+                    if (holding) continue;
                     const gripper = so101.joints.gripper;
                     const goal = offset >= 0 ? jaws.closed : jaws.open + COMPANION.wideOpen;
                     gripper.setJointValue(gripper.angle + (goal - gripper.angle) * Math.min(1, Math.abs(offset)));

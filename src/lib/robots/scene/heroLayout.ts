@@ -72,7 +72,7 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
     const landScroll = hero.bottom + window.scrollY;
     let transitionScroll = TRANSITION_SHARE * hero.height;
     if (!compact) {
-        const frameTop = page.frame.getBoundingClientRect().top;
+        const frameTop = frameTopAtScrollZero(page.frame);
         for (const text of page.hero.querySelectorAll(".home__title, .home__tagline")) {
             const bottom = text.getBoundingClientRect().bottom + window.scrollY;
             transitionScroll = Math.max(transitionScroll, bottom - frameTop + 12);
@@ -261,4 +261,16 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
         return yield* layoutHero(s, withPlans, reachIndex + 1);
     }
     return layout;
+}
+
+/* The box's top on screen with the page at the top, measured at any scroll: its stage is sticky, so where it is
+   now says nothing once scrolled past the layout (reloaded at the bottom, it is far above the screen). */
+function frameTopAtScrollZero(frame: HTMLElement) {
+    const stage = frame.closest<HTMLElement>(".home__stage");
+    const layout = stage?.parentElement;
+    if (!stage || !layout) return frame.getBoundingClientRect().top;
+    const inStage = frame.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    const layoutTop = layout.getBoundingClientRect().top + window.scrollY;
+    const stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    return Math.max(layoutTop, stickyTop) + inStage;
 }

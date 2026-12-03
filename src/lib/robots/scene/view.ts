@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { ARRIVAL, BOX_SLIDE, CLOSE_FROM, FOV, RESTING_GLOW } from "../config.ts";
+import { ARRIVAL, BOX_SLIDE, CLOSE_FROM, FOV, LOGO_APPEAR, RESTING_GLOW } from "../config.ts";
 import { degToRad, easeOutCubic, smoothstep } from "../math.ts";
 import type { So101PickDemo } from "../so101PickDemo.ts";
 import type { Framing } from "./framing.ts";
@@ -20,6 +20,8 @@ type ViewScene = {
     boxPick: So101PickDemo;
     accent: string;
     humanoid: () => THREE.Object3D | null;
+    /* The box's infinity away from the box: 0 gone, 1 there (scene/appearance.ts). */
+    appear: () => number;
 };
 
 export type ViewFrame = {
@@ -48,6 +50,8 @@ export function createView(s: ViewScene) {
     let hintPlaced = false;
     let drawn = false; // the last frame put something on screen
     let pinned = false; // the box's infinity is placed to stay in the box (pinToBox)
+    let away = false; // the arm and the box's infinity are away from the box, which is off screen
+    let slid = false; // the box's infinity is slid aside by its appearance
 
     /* With the drawing elsewhere, places the box's infinity (at rest at `rest`) where it shows in the box
        just as in the box's own shot: same spot and size on screen, at the same depth, turned with the camera.
@@ -93,6 +97,11 @@ export function createView(s: ViewScene) {
             return drawn;
         },
 
+        /* The arm stands away from the box, off screen: the infinity is only there when it appears. */
+        get away() {
+            return away;
+        },
+
         draw(f: ViewFrame): Rect {
             const { enter } = f;
             const landed = enter >= 1;
@@ -116,32 +125,39 @@ export function createView(s: ViewScene) {
             const held = boxPick.state.holding;
             const arrive = held ? 1 : smoothstep(enter, 0.35, 0.95);
             const left = !held && track !== null && !track.boxed;
-            boxPayload.shown = arrive > 0 && (!left || box.top + box.height > headerBottom && box.top < height);
+            const boxOnScreen = box.top + box.height > headerBottom && box.top < height;
+            away = track !== null && !track.boxed && !boxOnScreen;
+            const appear = away && !held ? s.appear() : 1;
+            boxPayload.shown = arrive > 0 && (!left || boxOnScreen || appear > 0);
             boxPayload.setGlow(held ? 1 : smoothstep(enter, 0.55, 1));
             const group = boxPayload.group;
-            if (pinned && !left) {
+            if ((pinned && !(left && boxOnScreen)) || (slid && !away && !held)) {
                 group.position.copy(boxInfinity);
                 group.quaternion.identity();
                 group.scale.setScalar(1);
-                pinned = false;
+                pinned = slid = false;
             }
-            rest.copy(boxInfinity).setX(boxInfinity.x - (1 - arrive) * BOX_SLIDE);
+            // Away, it slides in beside the arm like the box's own (and back out, once put down).
+            const slide = away && !held ? (1 - easeOutCubic(appear)) * LOGO_APPEAR.slide : (1 - arrive) * BOX_SLIDE;
+            slid = away && !held && appear < 1;
+            rest.copy(boxInfinity).setX(boxInfinity.x - slide);
             if (!held && boxPick.idle) group.position.x = rest.x;
-            if (left && boxPayload.shown && boxPick.idle) {
+            if (left && boxOnScreen && boxPick.idle) {
                 s.framing.place(0, box.width / box.height);
                 pinToBox(rest, box, drawRect, frame);
             } else frame();
             const humanoid = s.humanoid();
-            if (humanoid) humanoid.visible = track?.view === 1;
-            // Only standing by the features, unclipped: the box and the hero frame the arm well enough.
-            ground.visible = track !== null && track.clipRect === null;
+            // Only in his frame, as the camera pans to him and back.
+            if (humanoid) humanoid.visible = f.view > 0 && track?.clipRect != null;
+            // Only standing by the features: the box and the hero frame the arm well enough.
+            ground.visible = track !== null && !track.boxed && f.view < 0.5;
             page.frame.toggleAttribute("data-landed", landed);
 
             const screen: Rect = { left: -1, top: -1, width: viewWidth() + 2, height: height + 2 };
             let clip = "none";
             if (track) {
                 // Perched, the arm has the whole screen below the header; framed, it's clipped to the frame.
-                clip = chamferedClip(track.clipRect ?? screen, track.clipRect ? 1 : 0, f.chamferSize, headerBottom);
+                clip = chamferedClip(track.clipRect ?? screen, track.chamfer, f.chamferSize, headerBottom);
             } else if (enter > 0) {
                 const close = smoothstep(enter, CLOSE_FROM, 1);
                 clip = chamferedClip(lerpRect(screen, box, close), close, f.chamferSize, headerBottom);

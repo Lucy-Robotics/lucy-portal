@@ -32,11 +32,17 @@ export const CLOSE_FROM = 0.55;
 /* A robot arriving at a station (scene/track.ts) slides up by `rise` px and fades in over `time` seconds,
    like the page's [data-reveal] elements (scroll-reveal.css: 0.8s, 2.5rem). Keep the two in step. */
 export const ARRIVAL = { time: 0.8, rise: 40 };
+/* Away from the box, the infinity slides in beside the arm when wanted, like the box's own (BOX_SLIDE):
+   from `slide` metres to its left, past the edge of InMoov's frame, over `time` (scene/appearance.ts). */
+export const LOGO_APPEAR = { time: 0.6, slide: 1.2 };
 /* How far past its perch a perched arm can reach, as a share of the perch's size. */
 export const PERCH_OVERFLOW = 0.15;
-/* Scrolling from the last feature to the finale (0 the feature centred, 1 the finale, see scene/track.ts):
-   when the arm fades out at its spot, then InMoov fades and rises in, in his frame. */
-export const FINALE_ENTRY = { armOut: { from: 0.15, to: 0.4 }, inmoovIn: { from: 0.45, to: 0.8 } };
+/* How far below its perch's top the perched arm is drawn, as a share of the drawing's height. */
+export const PERCH_DROP = 0.08;
+/* Into the finale (scene/track.ts): the arm waits at its perch until InMoov's frame rises to it, settling into
+   the frame over `close` px of scroll, done `settled` px before the frame is centred; then the camera pans
+   from the arm to InMoov at `panRate` (see damp). */
+export const FINALE_ENTRY = { close: 240, settled: 80, panRate: 3 };
 
 /* ---------------- the hero ---------------- */
 /* Gripper position at rest (shared by every plan) and while holding a logo. */

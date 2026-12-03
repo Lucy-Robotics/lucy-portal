@@ -329,7 +329,7 @@ test("the arm leaves in its box, then comes up with the first feature", async ({
     expect(Math.abs(s.drawRect.top - spot.top - 200), "200px below its spot, with the feature").toBeLessThan(2);
 });
 
-test("the arm fades out, then InMoov rises into his frame, along the scroll", async ({ page, isMobile }) => {
+test("InMoov's frame catches the arm, then the camera pans to InMoov", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones keep the arm in its box");
     await open(page);
     await page.locator("article.home__feature").last().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
@@ -339,19 +339,62 @@ test("the arm fades out, then InMoov rises into his frame, along the scroll", as
         await page.waitForTimeout(300);
         return state(page);
     };
-    // Fading out at its spot, no pan to InMoov.
-    const leaving = await at(0.25);
+    // Still at its perch, drawn, framed on the arm.
+    const leaving = await at(0.4);
     expect(leaving.view).toBe(0);
     expect(leaving.perch).not.toBeNull();
-    // InMoov in his frame, rising in; never sliding in from the side.
-    const frame = async () => (await page.locator("[data-robot-finale]").boundingBox())!;
-    const rising = await at(0.6);
-    expect(rising.view).toBe(1);
-    expect(rising.drawn).toBe(true);
-    expect(Math.abs(rising.drawRect.left - (await frame()).x)).toBeLessThan(2);
-    expect(rising.drawRect.top, "still rising").toBeGreaterThan((await frame()).y + 1);
-    const there = await at(0.9);
-    expect(Math.abs(there.drawRect.top - (await frame()).y), "risen into his frame").toBeLessThan(2);
+    expect(leaving.drawn).toBe(true);
+    // Once the frame is centred the arm is in it, and the camera pans over to InMoov.
+    await at(1);
+    const frame = (await page.locator("[data-robot-finale]").boundingBox())!;
+    await expect.poll(async () => (await state(page)).view).toBeGreaterThan(0.99);
+    const there = await state(page);
+    expect(there.drawn).toBe(true);
+    expect(Math.abs(there.drawRect.top - frame.y), "in his frame").toBeLessThan(2);
+    expect(Math.abs(there.drawRect.left - frame.x)).toBeLessThan(2);
+    expect(there.so101, "the arm stays in the shot, beside InMoov").not.toBeNull();
+});
+
+test("in the finale, the logo appears before the arm takes it, and goes once put back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    await page.locator("article.home__feature").last().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    await page.locator("[data-robot-finale]").evaluate((frame) => frame.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).view, { timeout: 20_000 }).toBeGreaterThan(0.99);
+    expect((await state(page)).boxLogo, "no logo until wanted").toBeNull();
+    const arm = (await state(page)).so101!;
+    await page.mouse.click((arm.left + arm.right) / 2, (arm.top + arm.bottom) / 2);
+    await page.waitForTimeout(250);
+    let s = await state(page);
+    expect(s.boxLogo, "appearing").not.toBeNull();
+    expect(s.box.progress, "the arm waits for it").toBe(0);
+    await expect.poll(async () => (await state(page)).box.holding, { timeout: 10_000 }).toBe(true);
+    await page.mouse.click((arm.left + arm.right) / 2, (arm.top + arm.bottom) / 2);
+    await expect.poll(async () => (await state(page)).box.progress, { timeout: 10_000 }).toBe(0);
+    await expect.poll(async () => (await state(page)).boxLogo).toBeNull();
+    s = await state(page);
+    expect(s.box.holding).toBe(false);
+});
+
+test("loaded at the bottom of the page, the arm is still at its perches on the way up", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    // As a reload restores the scroll: at the bottom before the robots lay out.
+    await page.addInitScript(() => {
+        const pin = setInterval(() => window.scrollTo(0, document.documentElement.scrollHeight), 16);
+        window.addEventListener("load", () => setTimeout(() => clearInterval(pin), 1500));
+    });
+    await open(page);
+    expect(await page.evaluate(() => window.scrollY), "loaded at the bottom").toBeGreaterThan(2000);
+    for (const feature of [5, 2, 0]) {
+        await page.locator("article.home__feature").nth(feature).evaluate((article) => article.scrollIntoView({ block: "center" }));
+        await expect.poll(async () => (await state(page)).perch).toBe(feature);
+        const s = await state(page);
+        expect(s.enter, "landed").toBe(1);
+        expect(s.drawn).toBe(true);
+        expect(s.so101!.bottom, "on screen").toBeGreaterThan(0);
+        expect(s.so101!.top, "on screen").toBeLessThan(await page.evaluate(() => window.innerHeight));
+    }
 });
 
 test("nothing is drawn with no robot on screen", async ({ page }) => {

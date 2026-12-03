@@ -36,3 +36,17 @@ test("a greeting cut short eases out instead of snapping back", () => {
     }
     assert.ok(Math.abs(joints.shoulder_pan.angle) < 1e-6);
 });
+
+test("holding the logo, the arm still gestures but keeps its jaws shut", () => {
+    const { so101, rest, joints } = fakeArm();
+    const companion = createCompanion(so101, false);
+    companion.greet({ title: null, media: null, gesture: "poses" });
+    let moved = 0;
+    for (let t = 0; t < 2.6; t += DT) {
+        rest();
+        companion.step(DT, { free: true, holding: true, jaws });
+        moved = Math.max(moved, Math.abs(joints.shoulder_lift.angle));
+        assert.equal(joints.gripper.angle, 0);
+    }
+    assert.ok(moved > 0.2, `shoulder moved ${moved}`);
+});

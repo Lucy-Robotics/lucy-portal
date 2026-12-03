@@ -205,6 +205,11 @@ export class So101PickDemo {
         return this.goal === 0 && this.progress === 0;
     }
 
+    /* At rest, empty-handed (idle) or holding the payload up. */
+    get settled() {
+        return this.goal === this.progress && (this.progress === 0 || this.progress === 1);
+    }
+
     toggle() {
         if (this.reachable) this.goal = this.goal > 0.5 ? 0 : 1;
     }

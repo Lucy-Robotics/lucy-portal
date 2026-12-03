@@ -35,7 +35,7 @@ const NODE_TEXT: Record<NodeId, CaptionText> = {
     },
     huri: {
         title: "HuRI · AI",
-        description: "Our AI framework (speech-to-speech, multi-layer memory, gesture grounding) sends its intentions to the robot through Lucy.",
+        description: "HuRI, an AI project we work with (speech-to-speech, multi-layer memory, gesture grounding), sends its intentions to the robot through Lucy.",
     },
     custom: {
         title: "+ Your interface",

@@ -1,8 +1,10 @@
 /* The site footer. */
 
 .footer {
+    position: relative;
     margin-top: 4rem;
     border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg-comp);
 }
 
 .footer__logo {

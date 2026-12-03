@@ -17,13 +17,14 @@ import * as THREE from "three";
 
 import { inBackground } from "../background.ts";
 import { listen } from "../listen.ts";
-import { FOV, REST, RISE_TIME } from "./config.ts";
+import { FINALE_ENTRY, FOV, REST, RISE_TIME } from "./config.ts";
 import { loadLucyInfinity } from "./lucyInfinity.ts";
 import { clamp, damp, DOWN } from "./math.ts";
 import { prefetchOtherAssets, ROBOT_ASSETS } from "./robotAssets.ts";
 import { loadRobot } from "./robotModel.ts";
 import { ArmEasing } from "./scene/armEasing.ts";
 import { createAttention } from "./scene/attention.ts";
+import { createAppearance } from "./scene/appearance.ts";
 import { createCompanion } from "./scene/companion.ts";
 import { Framing } from "./scene/framing.ts";
 import { createHero } from "./scene/hero.ts";
@@ -156,7 +157,12 @@ export async function createRobotPageScene(
     const stations = createStations({ perches: page.perches, companion, reduceMotion, onFinale: () => activate("inmoov") });
     /* Landed with its station off screen: nothing to draw, nothing to animate. */
     const offScreen = () => trackFrame !== null && !trackFrame.onScreen;
-    const painter = createView({ container, page, world, camera, framing, renderer, boxPick, accent, humanoid: () => inmoov?.humanoid ?? null });
+    const appearance = createAppearance(reduceMotion);
+    const painter = createView({
+        container, page, world, camera, framing, renderer, boxPick, accent,
+        humanoid: () => inmoov?.humanoid ?? null,
+        appear: () => appearance.level,
+    });
     const hero = createHero({
         page,
         compact: options.compact,
@@ -240,8 +246,8 @@ export async function createRobotPageScene(
         enter = enterGoal();
         trackFrame = landed() ? track.read() : null;
         viewGoal = trackFrame?.view ?? 0;
-        // The track pans along the scroll itself, or switches shots while the robots are faded out.
-        view = reduceMotion || trackFrame ? viewGoal : damp(view, viewGoal, 6, dt);
+        // Framed in the finale, the camera pans from the arm to InMoov (and back on leaving).
+        view = reduceMotion ? viewGoal : damp(view, viewGoal, FINALE_ENTRY.panRate, dt);
         if (Math.abs(view - viewGoal) < 1e-4) view = viewGoal;
         active = view >= 0.5 ? "inmoov" : "so101";
         const arriving = stations.update(trackFrame, dt, view, inmoov !== null);
@@ -264,10 +270,15 @@ export async function createRobotPageScene(
         hero.growHeld();
         // The wrist twists while it strains for the logo.
         if (caught?.wristTwist) so101.joints.wrist_roll.setJointValue(so101.joints.wrist_roll.angle + caught.wristTwist);
-        const greeting = companion.step(dt, { free: pick.idle && !pick.state.holding, jaws: pick.jaws });
+        const greeting = companion.step(dt, { free: pick.settled, holding: pick.state.holding, jaws: pick.jaws });
+        // Away from the box, its infinity is there only while the arm reaches for it, holds it or puts it down.
+        // Near the box, it is where it was: by the arm if the arm had it, else in the box.
+        if (painter.away) appearance.want(!boxPick.idle);
+        else appearance.settle(!boxPick.idle);
+        const appearing = appearance.step(dt);
         armEasing.step(dt);
         const waving = inmoov?.wave.update(dt, { instant: reduceMotion }) ?? false;
-        return picking || (caught?.moving ?? false) || waving || greeting;
+        return picking || (caught?.moving ?? false) || waving || greeting || appearing;
     };
 
     // Once the hero is up, the slower work runs one piece per frame.
@@ -323,7 +334,9 @@ export async function createRobotPageScene(
         } else if (stations.perch !== null) {
             stations.greetAgain();
         } else if (landed()) {
-            boxPick.toggle();
+            // Away from the box, the infinity appears first, so the arm doesn't close on nothing.
+            if (painter.away && boxPick.idle) appearance.summon(() => boxPick.toggle());
+            else boxPick.toggle();
         } else if (inHero()) {
             hero.takeOrGiveBack();
         }
