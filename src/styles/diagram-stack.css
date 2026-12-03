@@ -1,0 +1,77 @@
+/* The diagrams' narrow-screen fallback: groups of chips (DiagramStack.tsx). */
+
+.diagram__stack {
+    display: none;
+}
+
+.diagram__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.diagram__group-label {
+    color: var(--color-highlight);
+
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.diagram__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.diagram__chip {
+    padding: 0.5rem 0.75rem;
+
+    border: var(--border-width) solid var(--color-border);
+    background: var(--color-bg-raised);
+    color: var(--color-text-pri);
+
+    font: inherit;
+    font-size: 0.875rem;
+
+    cursor: pointer;
+}
+
+.diagram__chip:hover:not(:disabled) {
+    border-color: var(--color-highlight);
+    background: var(--color-bg-raised);
+}
+
+.diagram__chip.is-ghost {
+    border-style: dashed;
+    color: var(--color-text-sec);
+}
+
+.diagram__chip.is-active,
+.diagram__chip.is-active:hover:not(:disabled) {
+    border-color: var(--color-highlight);
+    background: var(--diagram-soft);
+    color: var(--color-highlight);
+}
+
+.diagram__chip:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-glow);
+}
+
+.diagram__connector {
+    align-self: center;
+
+    width: 1px;
+    height: 1.5rem;
+    margin: 0.25rem 0;
+
+    background: var(--color-highlight);
+}
+
+@media (max-width: 600px) {
+    .diagram__stack {
+        display: flex;
+        flex-direction: column;
+    }
+}
