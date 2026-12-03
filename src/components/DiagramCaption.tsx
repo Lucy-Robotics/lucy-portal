@@ -1,4 +1,5 @@
 import type { CaptionText } from "../lib/diagram.ts";
+import "../styles/diagram-caption.css";
 
 /*
  * What the selected block is. Every text it can show is laid out, unseen, in the same cell, so the caption is

@@ -1,4 +1,4 @@
-// The site-wide call-to-action buttons (globals.css), in the sizes the feedback pages use.
+// The site-wide call-to-action buttons (styles/global/buttons.css), in the sizes the feedback pages use.
 const BASE = 'chamfer header__button';
 
 export const BUTTON = {

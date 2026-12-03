@@ -30,7 +30,7 @@ export const FOV = 30;
 export const TRANSITION_SHARE = 0.5;
 export const CLOSE_FROM = 0.55;
 /* A robot arriving at a station (scene/track.ts) slides up by `rise` px and fades in over `time` seconds,
-   like the page's [data-reveal] elements (home.css: 0.8s, 2.5rem). Keep the two in step. */
+   like the page's [data-reveal] elements (scroll-reveal.css: 0.8s, 2.5rem). Keep the two in step. */
 export const ARRIVAL = { time: 0.8, rise: 40 };
 /* How far past its perch a perched arm can reach, as a share of the perch's size. */
 export const PERCH_OVERFLOW = 0.15;

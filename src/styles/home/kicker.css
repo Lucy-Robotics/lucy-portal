@@ -1,0 +1,4 @@
+/* Kickers on the home page sit right on their title. */
+.home .kicker {
+    margin: 0;
+}

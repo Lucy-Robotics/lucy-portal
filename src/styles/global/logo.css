@@ -1,0 +1,22 @@
+/* The Lucy logo: infinity mark and wordmark (Logo.tsx). */
+
+.logo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.16em;
+
+    line-height: 1;
+}
+
+.logo__mark {
+    position: relative;
+    bottom: -0.03em;
+
+    height: 0.816em;
+}
+
+.logo__text {
+    color: var(--color-text-pri);
+    font-family: var(--font-brand);
+    font-weight: 700;
+}

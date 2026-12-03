@@ -1,30 +1,23 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { HiOutlineChevronDown } from "react-icons/hi2";
 
+import { keepEarlyClick } from "../lib/robots/earlyClick.ts";
 import { prefetchHeroAssets } from "../lib/robots/robotAssets.ts";
 import type { RobotPageScene } from "../lib/robots/robotPageScene.ts";
+import { hasWebGl } from "../lib/webgl.ts";
+import RobotClickHint from "./RobotClickHint.tsx";
+import "../styles/robot-layer.css";
+import "../styles/robot-logo-states.css";
 import "../styles/robot-showcase.css";
+import "../styles/robot-actions.css";
 
 type Status = "loading" | "ready" | "unavailable";
 
-/* Must match the single-column breakpoint in home.css. */
+/* Must match the single-column breakpoint in styles/home/layout.css. */
 const COMPACT = "(max-width: 959px)";
 
 // TEST-HOOK: browser tests read the robots' state through window.__robotPage.
 type TestWindow = { __robotPage?: RobotPageScene["testHook"] & { ready: true } };
-
-function hasWebGl() {
-    try {
-        const canvas = document.createElement("canvas");
-        const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-        // Give the probe context back, since browsers allow only a few at once.
-        gl?.getExtension("WEBGL_lose_context")?.loseContext();
-        return Boolean(gl);
-    } catch {
-        return false;
-    }
-}
 
 type RobotShowcaseProps = {
     /* Its logo is what the arm takes on wide screens. */
@@ -50,6 +43,8 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
 
         let cancelled = false;
         const compact = window.matchMedia(COMPACT);
+        // The title already invites a click while the robots load (robot-logo-states.css).
+        const earlyClick = keepEarlyClick(hero.querySelector<HTMLElement>(".home__title"));
 
         // Lazy so three.js stays off other pages. The hero models download alongside it.
         prefetchHeroAssets();
@@ -77,16 +72,19 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
                     return;
                 }
                 sceneRef.current = scene;
+                if (earlyClick.stop()) scene.activate("so101");
                 if (import.meta.env.DEV) (window as TestWindow).__robotPage = { ...scene.testHook, ready: true }; // TEST-HOOK
                 setStatus("ready");
             })
             .catch((error: unknown) => {
                 console.error("Failed to load the 3D robots", error);
+                earlyClick.stop();
                 if (!cancelled) setStatus("unavailable");
             });
 
         return () => {
             cancelled = true;
+            earlyClick.stop();
             if (import.meta.env.DEV) delete (window as TestWindow).__robotPage; // TEST-HOOK
             sceneRef.current?.dispose();
             sceneRef.current = null;
@@ -121,18 +119,7 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
                 <>
                     <div ref={glowRef} className="robot-glow" aria-hidden="true" />
                     <div ref={layerRef} className="robot-layer" aria-hidden="true" />
-                    <button
-                        ref={hintRef}
-                        type="button"
-                        className="robot-click-hint"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => sceneRef.current?.activate("so101")}
-                    >
-                        Click me!
-                        <HiOutlineChevronDown />
-                    </button>
+                    <RobotClickHint ref={hintRef} onClick={() => sceneRef.current?.activate("so101")} />
                 </>,
                 document.body,
             )}

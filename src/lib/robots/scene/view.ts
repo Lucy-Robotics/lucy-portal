@@ -77,7 +77,7 @@ export function createView(s: ViewScene) {
         if (hint.shown && !hintPlaced && hint.settled) {
             hintPlaced = true;
             const { top, left, right } = partsBounds(arm, camera, drawRect);
-            // Nudged by --hint-x / --hint-y (robot-showcase.css).
+            // Nudged by --hint-x / --hint-y (robot-click-hint.css).
             page.hint.style.transform = `translate(${((left + right) / 2).toFixed(1)}px, ${top.toFixed(1)}px) `
                 + "translate(-50%, -100%) translate(var(--hint-x), var(--hint-y))";
         }

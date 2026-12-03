@@ -3,6 +3,7 @@ import { useState } from "react";
 import { centerX, centerY, chamferPoints, classes, CUT, delay, selectable, type CaptionText } from "../lib/diagram.ts";
 import DiagramCaption from "./DiagramCaption.tsx";
 import DiagramStack from "./DiagramStack.tsx";
+import "../styles/diagram.css";
 
 type NodeId =
     | "lcp" | "cli" | "huri" | "custom"

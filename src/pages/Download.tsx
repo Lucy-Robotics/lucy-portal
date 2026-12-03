@@ -1,4 +1,3 @@
-import type { ComponentType, SVGProps } from "react";
 import { HiOutlineCube } from "react-icons/hi2";
 import { SiTmux } from "react-icons/si";
 
@@ -6,10 +5,11 @@ import CommandTerminal from "../components/CommandTerminal.tsx";
 import ExternalLinkIcon from "../components/ExternalLinkIcon.tsx";
 import { GitIcon, LinuxIcon, PythonIcon, WindowsIcon } from "../components/svg/index.ts";
 import { EXTERNAL_LINKS, INSTALLER_URL } from "../constants/Links.ts";
+import type { Icon } from "../types/icon.ts";
 import "../styles/download.css";
 
 const REQUIREMENTS: {
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
+    icon: Icon;
     name: string;
     href: string;
 }[] = [

@@ -42,7 +42,7 @@ async function settle(page: Page) {
 
 async function open(page: Page) {
     await page.goto("/");
-    // The tests scroll to spots between screens, which the page's scroll snapping (home.css) would move off.
+    // The tests scroll to spots between screens, which the page's scroll snapping would move off.
     await page.addStyleTag({ content: "html { scroll-snap-type: none !important; }" });
     await page.waitForFunction(() => {
         const s = (window as unknown as { __robotPage?: Hook }).__robotPage?.state();

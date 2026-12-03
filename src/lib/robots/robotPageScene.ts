@@ -15,22 +15,29 @@
  */
 import * as THREE from "three";
 
-import { inBackground, runFor } from "../background.ts";
+import { inBackground } from "../background.ts";
 import { listen } from "../listen.ts";
-import { ARM_ATTENTION_TIME, ARRIVAL, ATTENTION_TIME, FOV, REST, RISE_TIME } from "./config.ts";
+import { FOV, REST, RISE_TIME } from "./config.ts";
 import { loadLucyInfinity } from "./lucyInfinity.ts";
 import { clamp, damp, DOWN } from "./math.ts";
 import { prefetchOtherAssets, ROBOT_ASSETS } from "./robotAssets.ts";
 import { loadRobot } from "./robotModel.ts";
 import { ArmEasing } from "./scene/armEasing.ts";
-import { createCompanion, type Greeting } from "./scene/companion.ts";
+import { createAttention } from "./scene/attention.ts";
+import { createCompanion } from "./scene/companion.ts";
 import { Framing } from "./scene/framing.ts";
 import { createHero } from "./scene/hero.ts";
 import { loadInMoov } from "./scene/inmoov.ts";
+import { listenToInput } from "./scene/input.ts";
+import { armOverHeader, setArmOverHeader } from "./scene/overHeader.ts";
 import { createMaterials, INFINITY_LAYER } from "./scene/parts.ts";
+import { createPlans } from "./scene/plans.ts";
 import { createPointer } from "./scene/pointer.ts";
+import { createRelayout } from "./scene/relayout.ts";
 import { SceneRenderer } from "./scene/renderer.ts";
-import { cssColor, screenBounds, type Rect } from "./scene/screen.ts";
+import { cssColor, type Rect } from "./scene/screen.ts";
+import { createStations } from "./scene/stations.ts";
+import { createTestHook } from "./scene/testHook.ts";
 import { createTrack, type TrackFrame } from "./scene/track.ts";
 import { createView } from "./scene/view.ts";
 import { createWorld, disposeWorld } from "./scene/world.ts";
@@ -71,9 +78,6 @@ export type RobotPageScene = {
     };
     dispose(): void;
 };
-
-/* Clicks on these go to the page, even over a robot. */
-const INTERACTIVE = "a, button, input, textarea, select, label, summary, [role='button'], [contenteditable]";
 
 export async function createRobotPageScene(
     container: HTMLElement,
@@ -131,22 +135,12 @@ export async function createRobotPageScene(
     let viewGoal = 0;
     let active: RobotName = "so101";
     let lastDriver: So101PickDemo | null = null;
-    // Until when each robot attends to the visitor rather than the cursor.
-    let armAttention = 0;
-    let inmoovAttention = 0;
-    // "planning" runs a step per frame in the background.
-    let plans: { status: "none" } | { status: "planning"; steps: Generator<void, boolean> } | { status: "ready" } =
-        { status: "none" };
-    let pending: (() => void) | null = null; // asked for before the plans were ready
     let inmoov: Awaited<ReturnType<typeof loadInMoov>> | null = null;
     let inmoovRequested = false;
-    let relayoutTimer = 0;
 
     const inHero = () => enter < 0.02;
     const landed = () => enter >= 1;
-    const plansReady = () => plans.status === "ready";
     const driver = () => hero.driver(inHero());
-    const inMotion = (pick: So101PickDemo) => !pick.idle && pick.state.progress !== pick.state.goal;
 
     /* Hero -> Stage over the first half of the hero's scroll. */
     const enterGoal = () => {
@@ -159,20 +153,7 @@ export async function createRobotPageScene(
     const track = createTrack(page, options.compact, reduceMotion);
     let trackFrame: TrackFrame | null = null;
     const companion = createCompanion(so101, reduceMotion);
-    let perch: number | null = null;
-    let station: string | null = null;
-    let arrival = 1; // 0 -> 1 as the robot slides into the station it just reached
-    let wavedAtFinale = false;
-    /* The feature a perch belongs to: what the arm looks at there, and does. */
-    const greetingOf = (index: number): Greeting => {
-        const perchElement = page.perches[index];
-        const feature = perchElement?.closest("article");
-        return {
-            title: feature?.querySelector<HTMLElement>("h3") ?? perchElement ?? null,
-            media: feature?.querySelector<HTMLElement>(".home__feature-media") ?? null,
-            gesture: perchElement?.dataset.robotGesture,
-        };
-    };
+    const stations = createStations({ perches: page.perches, companion, reduceMotion, onFinale: () => activate("inmoov") });
     /* Landed with its station off screen: nothing to draw, nothing to animate. */
     const offScreen = () => trackFrame !== null && !trackFrame.onScreen;
     const painter = createView({ container, page, world, camera, framing, renderer, boxPick, accent, humanoid: () => inmoov?.humanoid ?? null });
@@ -203,19 +184,21 @@ export async function createRobotPageScene(
         shownIn: () => trackFrame?.clipRect ?? null,
         onChange: () => wake(),
     });
+    const attention = createAttention({
+        camera,
+        shoulder: so101.links.shoulder_link,
+        pointer,
+        companion,
+        inmoov: () => inmoov,
+        reduceMotion,
+    });
     const armEasing = new ArmEasing(so101);
-
-    const plansMade = (ready: boolean) => {
-        plans = ready ? { status: "ready" } : { status: "none" };
-        if (!ready) return;
-        timings.plans = performance.now() - started;
-        const action = pending;
-        pending = null;
-        if (action) {
-            action();
-            wake();
-        }
-    };
+    const plans = createPlans({
+        onReady: () => {
+            timings.plans = performance.now() - started;
+        },
+        wake: () => wake(),
+    });
 
     const tick = (time: number) => {
         raf = 0;
@@ -231,7 +214,7 @@ export async function createRobotPageScene(
         const pick = switchArms();
         // Off screen, the robots hold still (and the loop sleeps) until scrolled back to.
         const hidden = offScreen();
-        aimLooks(time, pick);
+        attention.aim(time, pick);
         const moving = !hidden && animate(dt, pick);
         backgroundWork();
         draw();
@@ -261,26 +244,8 @@ export async function createRobotPageScene(
         view = reduceMotion || trackFrame ? viewGoal : damp(view, viewGoal, 6, dt);
         if (Math.abs(view - viewGoal) < 1e-4) view = viewGoal;
         active = view >= 0.5 ? "inmoov" : "so101";
-        // Arriving at a new station, the robot slides in like the page around it. Not on landing in the box,
-        // nor when it glided there along the scroll.
-        const nextStation = trackFrame?.station ?? null;
-        if (nextStation !== station) {
-            if (station !== null && nextStation !== null && !trackFrame?.glided && !reduceMotion) arrival = 0;
-            station = nextStation;
-        }
-        if (arrival < 1) arrival = Math.min(1, arrival + dt / ARRIVAL.time);
-        // A new feature on screen: the arm greets it.
-        const nextPerch = trackFrame?.perch ?? null;
-        if (nextPerch !== perch) {
-            perch = nextPerch;
-            if (perch !== null) companion.greet(greetingOf(perch));
-        }
-        // InMoov waves once when the visitor first reaches it.
-        if (!wavedAtFinale && inmoov && trackFrame?.view === 1 && view > 0.95) {
-            wavedAtFinale = true;
-            activate("inmoov");
-        }
-        return view !== viewGoal || arrival < 1;
+        const arriving = stations.update(trackFrame, dt, view, inmoov !== null);
+        return view !== viewGoal || arriving;
     };
 
     const switchArms = () => {
@@ -291,23 +256,6 @@ export async function createRobotPageScene(
         }
         lastDriver = pick;
         return pick;
-    };
-
-    const aimLooks = (time: number, pick: So101PickDemo) => {
-        const hovered = pointer.hovered();
-        if (inMotion(pick)) armAttention = time + ARM_ATTENTION_TIME;
-        if (reduceMotion) return;
-        // After a click the arm holds its pose (presenting the logo) instead of following the cursor.
-        const greeted = companion.lookingAt;
-        if (time < armAttention) pick.setLook(null);
-        else if (greeted) {
-            const seen = greeted.getBoundingClientRect();
-            pick.setLook(pointer.lookFrom(so101.links.shoulder_link, { x: seen.left + seen.width / 2, y: seen.top + seen.height / 2 }));
-        } else if (hovered !== "so101") pick.setLook(pointer.lookFrom(so101.links.shoulder_link));
-        // While waving and a little after, InMoov looks the visitor in the eyes.
-        if (inmoov?.wave.waving) inmoovAttention = time + ATTENTION_TIME;
-        if (inmoov && time < inmoovAttention) inmoov.wave.setLook(inmoov.lookAt(camera));
-        else if (inmoov && hovered !== "inmoov") inmoov.wave.setLook(pointer.lookFrom(inmoov.head));
     };
 
     const animate = (dt: number, pick: So101PickDemo) => {
@@ -328,21 +276,20 @@ export async function createRobotPageScene(
             inmoovRequested = true;
             renderer.precompile(scene, camera);
             showInMoov().catch((error: unknown) => console.error("Failed to load InMoov", error));
-        } else if (rise >= 1 && plans.status === "none" && !relayoutTimer && boxPick.idle) {
-            plans = { status: "planning", steps: hero.layOut() };
+        } else if (rise >= 1 && plans.status === "none" && !relayout.waiting && boxPick.idle) {
+            plans.start(hero.layOut());
         }
         // Paused while the box's arm is busy: the layout would reset it and measure a held infinity as a jaw.
         if (plans.status === "planning" && boxPick.idle) {
-            const step = runFor(plans.steps);
-            if (step.done) plansMade(step.value);
+            plans.step();
             armEasing.restore();
         }
     };
 
-    const stillLoading = () => rise < 1 || (!plansReady() && boxPick.idle);
+    const stillLoading = () => rise < 1 || (!plans.ready && boxPick.idle);
     // Keep going while a robot attends to the visitor, so it turns back to the cursor on its own.
     const stillWorking = (time: number) => stillLoading() || driver() !== lastDriver
-        || time < armAttention + 50 || time < inmoovAttention + 50 || companion.busy;
+        || attention.busy(time) || companion.busy;
 
     const draw = () => {
         drawRect = painter.draw({
@@ -356,22 +303,25 @@ export async function createRobotPageScene(
                 settled: !armEasing.easing && driver() === lastDriver,
             },
             track: trackFrame,
-            arrival,
+            arrival: stations.arrival,
         });
-        // Going for the header's logo on wide screens, the arm is drawn over the header (robot-showcase.css).
-        document.documentElement.classList.toggle("robot-over-header", !options.compact() && inHero() && hero.target === "header");
+        setArmOverHeader(armOverHeader({
+            compact: options.compact(),
+            inHero: inHero(),
+            target: hero.target,
+            holding: hero.logoOut() !== null,
+            moving: hero.busy(),
+        }));
     };
 
     const activate = (robot: RobotName) => {
-        // After a click the visitor, not the cursor, has the robot's attention.
-        if (robot === "inmoov") inmoovAttention = performance.now() + ATTENTION_TIME;
-        else armAttention = performance.now() + ARM_ATTENTION_TIME;
-        if (robot === "so101" && inHero() && !plansReady()) {
-            pending = () => activate(robot);
+        attention.notice(robot);
+        if (robot === "so101" && inHero() && !plans.ready) {
+            plans.defer(() => activate(robot));
         } else if (robot === "inmoov") {
             inmoov?.wave.wave();
-        } else if (perch !== null) {
-            companion.greet(greetingOf(perch)); // perched, it acts its feature out again
+        } else if (stations.perch !== null) {
+            stations.greetAgain();
         } else if (landed()) {
             boxPick.toggle();
         } else if (inHero()) {
@@ -380,73 +330,17 @@ export async function createRobotPageScene(
         wake();
     };
 
-    const onClick = (event: MouseEvent) => {
-        const target = event.target as Element | null;
-        if (event.defaultPrevented || target?.closest(INTERACTIVE)) return;
-        if (window.getSelection()?.toString()) return;
-        const robot = pointer.hitTest(event.clientX, event.clientY);
-        if (robot) activate(robot);
-    };
-
-    const onLogoClick = (target: "hero" | "header") => (event: MouseEvent) => {
-        if (!inHero()) return; // a plain link once scrolled
-        if (plansReady() && !hero.plans.has(target)) return; // out of the arm's reach
-        // The header's infinity is part of the home link; the arm takes it instead ("lucy" still goes home).
-        event.preventDefault();
-        event.stopPropagation();
-        if (plansReady()) hero.toggle(target);
-        else pending = () => {
-            if (inHero()) hero.toggle(target); // still in the hero by then
-        };
-        wake();
-    };
-
-    /* Hovering the hero's title makes the infinity the arm would take glow, and clicking takes it. */
-    const heroText = [...page.hero.querySelectorAll<HTMLElement>(".home__title")];
-    const invited = () => (options.compact() ? page.headerLogo : page.heroLogo);
-    const onTextEnter = () => {
-        if (inHero()) invited()?.classList.add("robot-invite");
-    };
-    const onTextLeave = () => invited()?.classList.remove("robot-invite");
-    const onTextClick = (event: MouseEvent) => {
-        // The logo's mark has its own listener.
-        if (event.target === page.heroLogo || !inHero() || window.getSelection()?.toString()) return;
-        event.stopPropagation();
-        activate("so101");
-    };
-
-    // Fonts and resizes move the logos. Wait while the arm moves, or it would drop what it carries.
-    const relayout = () => {
-        if (disposed) return;
-        window.clearTimeout(relayoutTimer);
-        relayoutTimer = window.setTimeout(() => {
-            relayoutTimer = 0;
-            if (settingUp) {
-                relayout();
-                return;
-            }
-            if (hero.upToDate()) return; // fonts or observers, nothing moved
-            if (inMotion(boxPick) || hero.busy()) {
-                renderer.fit();
-                draw();
-                relayout();
-                return;
-            }
-            // The layout resets the arm, so give back what it held and the logo it carried.
-            const held = boxPick.state.holding;
-            const carried = hero.logo.at === "box" ? hero.logo : null;
-            // Before the hero is up, stay light. The plans come after the rise.
-            if (plans.status === "planning") plans.steps.return(false); // what it had half built goes
-            plansMade(hero.layOutNow(plansReady()));
-            if (held) {
-                boxPick.takeOver();
-                if (carried) hero.setLogo(carried);
-            }
-            armEasing.restore();
-            draw();
-            wake();
-        }, 150);
-    };
+    const relayout = createRelayout({
+        hero,
+        boxPick,
+        plans,
+        settingUp: () => settingUp,
+        disposed: () => disposed,
+        fit: () => renderer.fit(),
+        restoreArm: () => armEasing.restore(),
+        draw,
+        wake,
+    });
 
     const showInMoov = async () => {
         const loaded = await loadInMoov(materials, accent);
@@ -470,74 +364,36 @@ export async function createRobotPageScene(
     await renderer.compileFirst(scene, camera);
     settingUp = false;
     enter = enterGoal();
-    plansMade(planned); // phones plan with the layout
+    plans.made(planned); // phones plan with the layout
 
     const unlisten = [
         listen(window, "scroll", wake, { passive: true }),
-        listen(window, "click", onClick),
-        listen(window, "resize", relayout),
+        listen(window, "resize", relayout.schedule),
         listen(document, "visibilitychange", wake),
-        ...(page.heroLogo ? [listen(page.heroLogo, "click", onLogoClick("hero"))] : []),
-        ...(page.headerLogo ? [listen(page.headerLogo, "click", onLogoClick("header"), { capture: true })] : []),
-        ...heroText.flatMap((element) => [
-            listen(element, "pointerenter", onTextEnter),
-            listen(element, "pointerleave", onTextLeave),
-            listen(element, "click", onTextClick),
-        ]),
-        ...(reduceMotion ? [] : [
-            listen(window, "pointermove", pointer.onMove, { passive: true }),
-            listen(document, "pointerout", pointer.onOut),
-        ]),
+        listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, activate, wake }),
     ];
-    for (const element of heroText) element.classList.add("robot-takeable");
-    const resizeObserver = new ResizeObserver(relayout);
+    const resizeObserver = new ResizeObserver(relayout.schedule);
     resizeObserver.observe(page.frame);
-    void document.fonts?.ready.then(relayout);
+    void document.fonts?.ready.then(relayout.schedule);
 
     draw();
     wake();
 
     // TEST-HOOK: RobotShowcase only exposes it in development.
-    const screenRect = (object: THREE.Object3D) => screenBounds(object, camera, drawRect);
-    const testHook = {
+    const testHook = createTestHook({
+        page,
+        camera,
+        arm,
+        so101,
+        shoulder,
+        hero,
+        companion,
+        boxPick,
+        boxPayload,
+        inmoov: () => inmoov,
         hitTest: pointer.hitTest,
-        state: () => ({
-            enter,
-            view,
-            active,
-            perch,
-            drawn: painter.drawn,
-            greeting: companion.busy,
-            heroTarget: hero.target,
-            layoutMs: Math.round(hero.layoutMs),
-            catchReach: (() => {
-                const plan = hero.plans.get("header");
-                return plan?.flight ? +plan.home.position.distanceTo(shoulder()).toFixed(3) : null;
-            })(),
-            logoOut: hero.logoOut(),
-            plans: Object.fromEntries([...hero.plans].map(([name, plan]) => [name, {
-                reachable: plan.pick.reachable,
-                flies: plan.flight !== null,
-                phase: plan.phase,
-                misses: plan.pick.misses,
-                pick: plan.pick.state,
-            }])),
-            box: boxPick.state,
-            waving: inmoov?.wave.waving ?? false,
-            armPan: so101.joints.shoulder_pan.angle,
-            armLook: lastDriver ? lastDriver.looking : null,
-            headYaw: inmoov?.robot.joints["i01.head.rothead_link_joint"].angle ?? null,
-            so101: screenRect(arm),
-            inmoov: inmoov?.humanoid.visible ? screenRect(inmoov.humanoid) : null,
-            boxLogo: boxPayload.shown ? (({ left, right, top, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 }))(screenRect(boxPayload.infinity)) : null,
-            timings: Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])),
-            heroRect: hero.layout.heroRect,
-            drawRect,
-            heroLogoVisible: page.heroLogo ? page.heroLogo.style.opacity !== "0" : null,
-            headerLogoVisible: page.headerLogo ? page.headerLogo.style.opacity !== "0" : null,
-            animating: raf !== 0,
-        }),
-    };
+        live: () => ({ enter, view, active, perch: stations.perch, drawn: painter.drawn, drawRect, lastDriver, animating: raf !== 0, timings }),
+    });
 
     return {
         activate,
@@ -545,13 +401,10 @@ export async function createRobotPageScene(
         dispose() {
             disposed = true;
             cancelAnimationFrame(raf);
-            window.clearTimeout(relayoutTimer);
+            relayout.cancel();
             resizeObserver.disconnect();
             for (const stop of unlisten) stop();
-            for (const element of heroText) element.classList.remove("robot-takeable");
-            page.heroLogo?.classList.remove("robot-invite");
-            page.headerLogo?.classList.remove("robot-invite");
-            document.documentElement.classList.remove("robot-hover", "robot-over-header");
+            setArmOverHeader(false);
             page.frame.removeAttribute("data-landed");
             page.hint?.removeAttribute("data-shown");
             hero.clear();
