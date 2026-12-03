@@ -88,8 +88,11 @@ export const HOLD_OFFSET = { pan: -0.7, wrist: 0.6, roll: 0 };
 /* A joint offset (radians) eased in and out over [at, at + time] seconds, holding for the middle `hold` share,
    or swinging `cycles` times. "jaws" is 1 to close them on the infinity's width, -1 to open them wide. */
 export type Move = { joint: string; at: number; time: number; depth: number; hold?: number; cycles?: number };
-/* What the perched arm does when its feature arrives, looking at the title (or the picture) meanwhile. */
-export type Gesture = { look?: "title" | "media"; moves: Move[] };
+/* What the perched arm does when its feature arrives, looking at the title (or the picture) meanwhile.
+   Facing the visitor ("viewer"), it turns square to the screen; `taps` are when (s) its jaws hit the glass
+   from inside, and how hard (0..1). */
+export type Tap = { at: number; strength: number };
+export type Gesture = { look?: "title" | "media" | "viewer"; moves: Move[]; taps?: Tap[] };
 
 const NOD: Move[] = [
     { joint: "wrist_flex", at: 0.2, time: 0.6, depth: 0.35 },
@@ -137,6 +140,31 @@ export const COMPANION: { greeting: Gesture; gestures: Record<string, Gesture>; 
             { joint: "elbow_flex", at: 0.2, time: 2.4, depth: -0.6, hold: 0.6 },
             { joint: "wrist_flex", at: 0.7, time: 1.5, depth: 0.45, cycles: 3 },
         ] },
+        // The easter egg (KNOCK): turns square to the visitor, raises its jaws to the glass and knocks, from
+        // inside the screen: knock, knock... then winds up and bangs.
+        knock: {
+            look: "viewer",
+            taps: [{ at: 1.75, strength: 0.45 }, { at: 2.1, strength: 0.45 }, { at: 3.1, strength: 1 }],
+            moves: [
+                // Opens its jaws at the visitor, like a mouth, and shuts them to knock.
+                { joint: "jaws", at: 0.4, time: 1.15, depth: -0.7, hold: 0.4 },
+                // Raises its forearm towards the screen, while it turns (Companion facing).
+                { joint: "shoulder_lift", at: 0.4, time: 3.8, depth: 0.1, hold: 0.7 },
+                { joint: "elbow_flex", at: 0.4, time: 3.8, depth: -0.55, hold: 0.7 },
+                { joint: "wrist_flex", at: 0.4, time: 3.8, depth: 0.2, hold: 0.7 },
+                // Knock, knock: two quick pecks at the glass, peaking on the taps.
+                { joint: "shoulder_lift", at: 1.65, time: 0.2, depth: 0.28 },
+                { joint: "wrist_flex", at: 1.65, time: 0.2, depth: 0.35 },
+                { joint: "shoulder_lift", at: 2.0, time: 0.2, depth: 0.28 },
+                { joint: "wrist_flex", at: 2.0, time: 0.2, depth: 0.35 },
+                // Winds up, leaning back...
+                { joint: "shoulder_lift", at: 2.35, time: 0.75, depth: -0.3, hold: 0.3 },
+                { joint: "wrist_flex", at: 2.35, time: 0.75, depth: -0.35, hold: 0.3 },
+                // ...and bangs.
+                { joint: "shoulder_lift", at: 2.98, time: 0.24, depth: 0.5 },
+                { joint: "wrist_flex", at: 2.98, time: 0.24, depth: 0.5 },
+            ],
+        },
         // Reaches out, jaws open, as if to plug into something.
         "open-portable": { moves: [
             { joint: "shoulder_lift", at: 0.2, time: 1.8, depth: 0.45, hold: 0.4 },
@@ -172,5 +200,8 @@ export const RISE_TIME = 1.3;
 /* After a click, how long in ms a robot keeps facing the camera once its animation ends. */
 export const ATTENTION_TIME = 2500;
 export const ARM_ATTENTION_TIME = 800; // the arm returns to the cursor sooner
+/* The easter egg: after `idle` ms with no sign of the visitor, the arm knocks on the screen (COMPANION knock). */
+/* Turning to the visitor, it stops `aside` radians short of square to the screen, so its shape still reads. */
+export const KNOCK = { idle: 20_000, aside: 0.35 };
 /* Click slop in px, so a click between thin parts still counts. */
 export const HIT_SLOP = 20;

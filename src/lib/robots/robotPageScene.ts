@@ -18,6 +18,7 @@ import * as THREE from "three";
 import { inBackground } from "../background.ts";
 import { listen } from "../listen.ts";
 import { FINALE_ENTRY, FOV, REST, RISE_TIME } from "./config.ts";
+import { jawTip } from "./gripper.ts";
 import { loadLucyInfinity } from "./lucyInfinity.ts";
 import { clamp, damp, DOWN } from "./math.ts";
 import { prefetchOtherAssets, ROBOT_ASSETS } from "./robotAssets.ts";
@@ -30,13 +31,14 @@ import { Framing } from "./scene/framing.ts";
 import { createHero } from "./scene/hero.ts";
 import { loadInMoov } from "./scene/inmoov.ts";
 import { listenToInput } from "./scene/input.ts";
+import { createFacing, hitGlass, watchForIdle } from "./scene/knock.ts";
 import { armOverHeader, setArmOverHeader } from "./scene/overHeader.ts";
 import { createMaterials, INFINITY_LAYER } from "./scene/parts.ts";
 import { createPlans } from "./scene/plans.ts";
 import { createPointer } from "./scene/pointer.ts";
 import { createRelayout } from "./scene/relayout.ts";
 import { SceneRenderer } from "./scene/renderer.ts";
-import { cssColor, type Rect } from "./scene/screen.ts";
+import { cssColor, toScreen, type Rect } from "./scene/screen.ts";
 import { createStations } from "./scene/stations.ts";
 import { createTestHook } from "./scene/testHook.ts";
 import { createTrack, type TrackFrame } from "./scene/track.ts";
@@ -153,7 +155,18 @@ export async function createRobotPageScene(
     // Once landed, where the robots are along the page (read each frame).
     const track = createTrack(page, options.compact, reduceMotion);
     let trackFrame: TrackFrame | null = null;
-    const companion = createCompanion(so101, reduceMotion);
+    // Its taps on the glass (the knock) hit between its fingertips.
+    const companion = createCompanion(so101, reduceMotion, (strength) => {
+        const { x, y } = toScreen(jawTip(so101), camera, drawRect);
+        hitGlass(x, y, strength);
+    });
+    // Knocking, it turns square to the visitor.
+    const facing = createFacing({
+        pan: so101.joints.shoulder_pan,
+        shoulder: so101.links.shoulder_link,
+        reach: () => boxPick.gripPoint(),
+        camera,
+    });
     const stations = createStations({ perches: page.perches, companion, reduceMotion, onFinale: () => activate("inmoov") });
     /* Landed with its station off screen: nothing to draw, nothing to animate. */
     const offScreen = () => trackFrame !== null && !trackFrame.onScreen;
@@ -270,6 +283,8 @@ export async function createRobotPageScene(
         hero.growHeld();
         // The wrist twists while it strains for the logo.
         if (caught?.wristTwist) so101.joints.wrist_roll.setJointValue(so101.joints.wrist_roll.angle + caught.wristTwist);
+        // Turned before the gesture's own offsets, so its taps land where the jaws end up.
+        facing.apply(pick.settled ? companion.facing : 0);
         const greeting = companion.step(dt, { free: pick.settled, holding: pick.state.holding, jaws: pick.jaws });
         // Away from the box, its infinity is there only while the arm reaches for it, holds it or puts it down.
         // Near the box, it is where it was: by the arm if the arm had it, else in the box.
@@ -343,6 +358,14 @@ export async function createRobotPageScene(
         wake();
     };
 
+    /* The easter egg: the arm knocks on the screen, from inside. */
+    const knock = () => {
+        companion.greet({ title: null, media: null, gesture: "knock" });
+        wake();
+    };
+    const canKnock = () => !settingUp && rise >= 1 && painter.drawn && !offScreen() && view < 0.05
+        && driver().settled && !hero.busy() && !companion.busy;
+
     const relayout = createRelayout({
         hero,
         boxPick,
@@ -384,6 +407,7 @@ export async function createRobotPageScene(
         listen(window, "resize", relayout.schedule),
         listen(document, "visibilitychange", wake),
         listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, activate, wake }),
+        ...(reduceMotion ? [] : [watchForIdle({ canKnock, knock })]),
     ];
     const resizeObserver = new ResizeObserver(relayout.schedule);
     resizeObserver.observe(page.frame);
@@ -393,7 +417,7 @@ export async function createRobotPageScene(
     wake();
 
     // TEST-HOOK: RobotShowcase only exposes it in development.
-    const testHook = createTestHook({
+    const testHook = { knock, ...createTestHook({
         page,
         camera,
         arm,
@@ -406,7 +430,7 @@ export async function createRobotPageScene(
         inmoov: () => inmoov,
         hitTest: pointer.hitTest,
         live: () => ({ enter, view, active, perch: stations.perch, drawn: painter.drawn, drawRect, lastDriver, animating: raf !== 0, timings }),
-    });
+    }) };
 
     return {
         activate,

@@ -50,3 +50,20 @@ test("holding the logo, the arm still gestures but keeps its jaws shut", () => {
     }
     assert.ok(moved > 0.2, `shoulder moved ${moved}`);
 });
+
+test("the knock taps three times, the last hardest, and not under reduced motion", () => {
+    for (const reduce of [false, true]) {
+        const { so101, rest } = fakeArm();
+        const taps: number[] = [];
+        const companion = createCompanion(so101, reduce, (strength) => taps.push(strength));
+        companion.greet({ title: null, media: null, gesture: "knock" });
+        assert.equal(companion.lookingAtViewer, true);
+        assert.equal(companion.lookingAt, null);
+        for (let t = 0; t < 5; t += DT) {
+            rest();
+            companion.step(DT, { free: true, jaws });
+        }
+        assert.deepEqual(taps, reduce ? [] : [0.45, 0.45, 1]);
+        assert.equal(companion.lookingAtViewer, false);
+    }
+});

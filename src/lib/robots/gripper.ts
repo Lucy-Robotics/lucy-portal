@@ -81,3 +81,29 @@ export function findServoSide(robot: URDFRobot) {
     side.z = 0; // across the roll axis, the gripper's z
     return side.lengthSq() > 0 ? side.normalize() : null;
 }
+
+/* Between the two fingertips, in world space: where the closed jaws touch what they hit. */
+export function jawTip(robot: URDFRobot) {
+    const body = robot.links.gripper_link;
+    const jaw = robot.links.moving_jaw_so101_v1_link;
+    body.updateWorldMatrix(true, true);
+    const toBody = body.matrixWorld.clone().invert();
+    const local = new THREE.Matrix4();
+    const vertex = new THREE.Vector3();
+    // Its fingertip: the vertex furthest along -z (to the fingertips) in the gripper frame.
+    const fingertip = (root: THREE.Object3D, skip?: THREE.Object3D) => {
+        const tip = new THREE.Vector3(0, 0, Infinity);
+        root.traverse((object) => {
+            if (!(object instanceof THREE.Mesh)) return;
+            for (let p: THREE.Object3D | null = object; p; p = p.parent) if (p === skip) return;
+            local.multiplyMatrices(toBody, object.matrixWorld);
+            const position = object.geometry.attributes.position;
+            for (let i = 0; i < position.count; i++) {
+                vertex.fromBufferAttribute(position, i).applyMatrix4(local);
+                if (vertex.z < tip.z) tip.copy(vertex);
+            }
+        });
+        return tip;
+    };
+    return fingertip(body, jaw).add(fingertip(jaw)).multiplyScalar(0.5).applyMatrix4(body.matrixWorld);
+}

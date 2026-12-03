@@ -42,6 +42,8 @@ export function createAttention(s: AttentionScene) {
             // After a click the arm holds its pose (presenting the logo) instead of following the cursor.
             const greeted = s.companion.lookingAt;
             if (time < arm) pick.setLook(null);
+            // Straight out of the screen: the cursor right in front of its shoulder.
+            else if (s.companion.lookingAtViewer) pick.setLook({ x: 0, y: 0 });
             else if (greeted) {
                 const seen = greeted.getBoundingClientRect();
                 pick.setLook(s.pointer.lookFrom(s.shoulder, { x: seen.left + seen.width / 2, y: seen.top + seen.height / 2 }));
