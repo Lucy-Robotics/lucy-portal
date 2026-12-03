@@ -1,0 +1,30 @@
+/* Global reset and page background. */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    border-radius: var(--radius) !important;
+}
+
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
+}
+
+
+body {
+    margin: 0;
+
+    background: var(--color-bg-page);
+    color: var(--color-text-pri);
+
+    font-family: var(--font-primary);
+    font-size: var(--font-size-base);
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}

@@ -1,0 +1,64 @@
+/* Corners cut at 45°: a box with its top-right and bottom-left corners chamfered. */
+
+.chamfer {
+    --chamfer: 1rem;
+    --chamfer-border: var(--color-border);
+    --chamfer-fill: var(--color-bg-comp);
+
+    position: relative;
+
+    border: var(--border-width) solid var(--chamfer-border);
+    background-color: var(--chamfer-fill);
+    clip-path: polygon(
+        0 0,
+        calc(100% - var(--chamfer)) 0,
+        100% var(--chamfer),
+        100% 100%,
+        var(--chamfer) 100%,
+        0 calc(100% - var(--chamfer))
+    );
+
+    transition: border-color 0.15s ease;
+}
+
+/* Each line starts on the cut and rotates about its start so its border lies
+   just inside the diagonal. Offsets are from the padding box, hence the
+   border-width terms. */
+.chamfer::before,
+.chamfer::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+
+    width: calc(var(--chamfer) * 1.4143);
+    height: 0;
+
+    border-top: var(--border-width) solid var(--chamfer-border);
+    transform-origin: 0 0;
+
+    pointer-events: none;
+
+    transition: border-color 0.15s ease;
+}
+
+/* From (100% - chamfer, 0) down-right to (100%, chamfer). */
+.chamfer::before {
+    top: calc(-1 * var(--border-width));
+    left: calc(100% + var(--border-width) - var(--chamfer));
+
+    transform: rotate(45deg);
+}
+
+/* From (chamfer, 100%) up-left to (0, 100% - chamfer). */
+.chamfer::after {
+    top: calc(100% + var(--border-width));
+    left: calc(var(--chamfer) - var(--border-width));
+
+    transform: rotate(225deg);
+}
+
+.chamfer:focus-visible {
+    --chamfer-border: var(--color-highlight);
+
+    outline: none;
+}
