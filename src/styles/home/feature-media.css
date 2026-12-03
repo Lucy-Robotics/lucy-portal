@@ -1,0 +1,76 @@
+/* A feature's picture or placeholder. */
+
+.home__feature-media {
+    position: relative;
+
+    grid-area: media;
+
+    min-height: 0;
+}
+
+.home__feature-media img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    object-position: left top;
+}
+
+.home__feature-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+
+    height: 100%;
+
+    border: var(--border-width) dashed var(--color-border);
+
+    color: var(--color-text-sec);
+
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.home__feature-placeholder svg {
+    width: 8rem;
+    height: 8rem;
+
+    color: var(--color-border);
+}
+
+/* Scroll reveal (see useScrollReveal): the media grows in. */
+
+.js-reveal .home__feature-media[data-reveal] {
+    transition:
+        opacity 0.9s ease 0.15s,
+        scale 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
+}
+
+.js-reveal .home__feature-media[data-reveal]:not([data-revealed]) {
+    translate: none;
+    scale: 0.96;
+}
+
+@media (max-width: 959px) {
+    .home__feature-media img {
+        object-position: center top;
+    }
+}
+
+@media (max-width: 560px) {
+    .home__feature-placeholder svg {
+        width: 5rem;
+        height: 5rem;
+    }
+}
+
+@media (max-height: 539px) {
+    .home__feature-media {
+        aspect-ratio: 4 / 3;
+    }
+}

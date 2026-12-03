@@ -3,6 +3,7 @@ import { useRef } from "react";
 import RobotShowcase from "../components/RobotShowcase.tsx";
 import { useFooterHeight } from "../hooks/useFooterHeight.ts";
 import { useScrollReveal } from "../hooks/useScrollReveal.ts";
+import HomeFeatures from "./home/HomeFeatures.tsx";
 import HomeHero from "./home/HomeHero.tsx";
 import HomeIntro from "./home/HomeIntro.tsx";
 import HomeOutro from "./home/HomeOutro.tsx";
@@ -34,6 +35,7 @@ const Home = () => {
                 </div>
             </div>
 
+            <HomeFeatures />
             <HomeOutro />
         </div>
     );
