@@ -3,7 +3,7 @@ import HomeFeatureMedia from "./HomeFeatureMedia.tsx";
 
 type HomeFeatureProps = { index: number; slug: string; icon: Icon; title: string; description: string };
 
-/* One feature's screen: its text and its media. */
+/* One feature's screen: its text, its media, and the perch where the robot arm stands beside them. */
 export default function HomeFeature({ index, slug, icon: FeatureIcon, title, description }: HomeFeatureProps) {
     return (
         <article className="home__feature" aria-labelledby={`home-feature-${slug}`}>
@@ -19,6 +19,8 @@ export default function HomeFeature({ index, slug, icon: FeatureIcon, title, des
             </div>
 
             <HomeFeatureMedia slug={slug} icon={FeatureIcon} />
+
+            <div className="home__feature-perch" data-robot-perch data-robot-gesture={slug} aria-hidden="true" />
         </article>
     );
 }

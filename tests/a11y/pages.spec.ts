@@ -7,7 +7,7 @@ import { AXE_ATTACHMENT, type ScanIssue, type ScanResult } from "./reporter.ts";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // The decorative layers the robot scene draws into (see RobotShowcase.tsx).
-const ROBOT_LAYERS = ".robot-layer, .robot-backdrop, .robot-glow";
+const ROBOT_LAYERS = ".robot-layer, .robot-glow";
 
 const DIAGRAM_TEXT = ".diagram__svg text";
 

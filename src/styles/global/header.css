@@ -18,6 +18,12 @@
     top: 0;
 }
 
+@media (min-width: 960px) {
+    .header {
+        z-index: 22;
+    }
+}
+
 .header__bar {
     width: var(--page-width);
     margin-inline: auto;

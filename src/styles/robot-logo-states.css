@@ -1,0 +1,59 @@
+/* The logos' states while the robot arm plays with them, set by the scene. */
+
+/* The hero logo glows while the hero text invites the arm to take it. */
+.robot-takeable {
+    cursor: pointer;
+}
+
+/* The same shadows, see-through, so the glow fades out in the accent colour (not through grey). */
+.logo__mark {
+    filter:
+        drop-shadow(0 0 3px color-mix(in srgb, var(--color-highlight) 0%, transparent))
+        drop-shadow(0 0 9px color-mix(in srgb, var(--color-highlight) 0%, transparent));
+
+    transition: filter 0.25s ease;
+}
+
+/* Lit at once on hover, faded out on leave. Until the scene is up (and marks the title takeable),
+   hovering the title lights the logo already: a click then is kept for the arm (RobotShowcase). */
+.logo__mark.robot-invite,
+html:has(.robot-showcase__frame[data-live]) .home__title:not(.robot-takeable):hover .logo__mark {
+    filter:
+        drop-shadow(0 0 3px color-mix(in srgb, var(--color-highlight) 60%, transparent))
+        drop-shadow(0 0 9px color-mix(in srgb, var(--color-highlight) 35%, transparent));
+
+    transition: none;
+}
+
+html:has(.robot-showcase__frame[data-live]) .home__title:not(.robot-takeable) {
+    cursor: pointer;
+}
+
+/* Set by the scene's hit test, so it must win over every child's cursor. */
+html.robot-hover,
+html.robot-hover * {
+    cursor: pointer !important;
+}
+
+.logo__mark.robot-target {
+    cursor: pointer;
+}
+
+.logo__mark.robot-shake {
+    animation: robot-shake 0.9s ease-in-out;
+}
+
+@keyframes robot-shake {
+    0%, 100% { transform: none; }
+    15% { transform: translate(-1px, 0) rotate(-6deg); }
+    30% { transform: translate(1px, -1px) rotate(5deg); }
+    45% { transform: translate(-1px, 1px) rotate(-4deg); }
+    60% { transform: translate(1px, 0) rotate(3deg); }
+    80% { transform: translate(0, -1px) rotate(-2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo__mark.robot-shake {
+        animation: none;
+    }
+}

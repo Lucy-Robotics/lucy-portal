@@ -188,6 +188,10 @@ export class So101PickDemo {
         return { progress: this.progress, goal: this.goal, holding: this.holding };
     }
 
+    get jaws() {
+        return { open: this.gripOpen, closed: this.gripClosed };
+    }
+
     get looking() {
         return { x: this.look.current.x, y: this.look.current.y };
     }

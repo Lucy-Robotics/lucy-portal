@@ -1,0 +1,100 @@
+/* Placed by the scene, then offset by --hint-x and --hint-y (positive is right and down). */
+.robot-click-hint {
+    --hint-x: 50px;
+    --hint-y: -55px;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 21;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+
+    padding: 0.25rem 0.5rem 0.5rem;
+
+    background: none;
+    color: var(--color-text-pri);
+
+    font-family: var(--font-primary);
+    font-size: 1.5rem;
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.robot-click-hint[data-shown] {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.robot-click-hint:hover:not(:disabled) {
+    background: none;
+    color: var(--color-highlight);
+}
+
+/* Typewriter: the first time it shows, the text types out (one monospace character per step) behind a
+   blinking caret, then the chevron fades in. The line keeps the full width so the text grows from the left. */
+.robot-click-hint__line {
+    display: block;
+
+    width: calc(var(--length) * 1ch + 0.1em);
+
+    text-align: left;
+}
+
+.robot-click-hint__text {
+    display: inline-block;
+    overflow: hidden;
+
+    vertical-align: bottom;
+
+    border-right: 0.1em solid transparent;
+}
+
+.robot-click-hint__chevron {
+    transition: opacity 0.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Just the caret. */
+    .robot-click-hint:not([data-typed]) .robot-click-hint__text {
+        width: 0.1em;
+    }
+
+    .robot-click-hint[data-shown]:not([data-typed]) .robot-click-hint__text {
+        animation:
+            robot-click-hint-type calc(var(--length) * 90ms) steps(var(--length), end) 0.2s both,
+            robot-click-hint-caret 0.7s step-end infinite;
+    }
+
+    .robot-click-hint:not([data-typed]) .robot-click-hint__chevron {
+        opacity: 0;
+    }
+}
+
+@keyframes robot-click-hint-type {
+    from { width: 0.1em; }
+    to { width: calc(var(--length) * 1ch + 0.1em); }
+}
+
+@keyframes robot-click-hint-caret {
+    0%, 100% { border-right-color: currentColor; }
+    50% { border-right-color: transparent; }
+}
+
+@media (max-width: 959px) {
+    .robot-click-hint {
+        --hint-x: -20px;
+        --hint-y: -20px;
+    }
+}
+
+html:has(.header--menu-open) .robot-click-hint {
+    visibility: hidden;
+}

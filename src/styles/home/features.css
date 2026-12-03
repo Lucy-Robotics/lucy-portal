@@ -90,6 +90,14 @@
     line-height: 1.6;
 }
 
+.home__feature-perch {
+    grid-area: perch;
+
+    width: 100%;
+
+    pointer-events: none;
+}
+
 /* Scroll reveal (see useScrollReveal). */
 
 .js-reveal .home__feature-body[data-reveal]:not([data-revealed]) {
@@ -97,6 +105,10 @@
 }
 
 @media (max-width: 959px) {
+    .home__feature-perch {
+        display: none;
+    }
+
     .home__feature {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "body" "media";
