@@ -26,7 +26,7 @@ type State = {
     animating: boolean;
 };
 
-type Hook = { ready: true; hitTest(x: number, y: number): string | null; state(): State };
+type Hook = { ready: true; hitTest(x: number, y: number): string | null; state(): State; knock(): void };
 
 const state = (page: Page) => page.evaluate(() => (window as unknown as { __robotPage: Hook }).__robotPage.state());
 
@@ -395,6 +395,44 @@ test("loaded at the bottom of the page, the arm is still at its perches on the w
         expect(s.so101!.bottom, "on screen").toBeGreaterThan(0);
         expect(s.so101!.top, "on screen").toBeLessThan(await page.evaluate(() => window.innerHeight));
     }
+});
+
+test("left alone, the arm knocks on the screen from inside: each hit marks the glass and shakes it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the perch is wide screens only");
+    await open(page);
+    await page.locator("article.home__feature").nth(1).evaluate((article) => article.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).perch).toBe(1);
+    await expect.poll(async () => (await state(page)).greeting, { timeout: 10_000 }).toBe(false);
+    // The idle timer's knock, without the wait.
+    await page.evaluate(() => {
+        const taps: { x: number; y: number; hard: boolean; shaking: boolean }[] = [];
+        (window as unknown as { taps: typeof taps }).taps = taps;
+        new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+            if (node instanceof HTMLElement && node.classList.contains("robot-tap")) {
+                // The shake starts with the mark.
+                queueMicrotask(() => taps.push({
+                    x: parseFloat(node.style.left),
+                    y: parseFloat(node.style.top),
+                    hard: node.classList.contains("robot-tap--hard"),
+                    shaking: document.querySelector(".home")!.getAnimations().length > 0,
+                }));
+            }
+        }))).observe(document.body, { childList: true });
+        (window as unknown as { __robotPage: Hook }).__robotPage.knock();
+    });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { taps: unknown[] }).taps.length), { timeout: 6_000 }).toBe(3);
+    const taps = await page.evaluate(() => (window as unknown as { taps: { x: number; y: number; hard: boolean; shaking: boolean }[] }).taps);
+    expect(taps.map(({ hard }) => hard), "knock, knock, bang").toEqual([false, false, true]);
+    expect(taps.every(({ shaking }) => shaking), "each hit shakes the page").toBe(true);
+    const arm = (await state(page)).so101!;
+    for (const tap of taps) {
+        expect(tap.x, "on the arm").toBeGreaterThan(arm.left - 80);
+        expect(tap.x).toBeLessThan(arm.right + 80);
+        expect(tap.y).toBeLessThan(arm.top + (arm.bottom - arm.top) / 2);
+    }
+    // The marks go, and the arm settles back.
+    await expect(page.locator(".robot-tap")).toHaveCount(0);
+    await expect.poll(async () => (await state(page)).greeting, { timeout: 10_000 }).toBe(false);
 });
 
 test("nothing is drawn with no robot on screen", async ({ page }) => {

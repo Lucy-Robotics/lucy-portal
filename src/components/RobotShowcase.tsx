@@ -10,6 +10,7 @@ import "../styles/robot-layer.css";
 import "../styles/robot-logo-states.css";
 import "../styles/robot-showcase.css";
 import "../styles/robot-actions.css";
+import "../styles/robot-tap.css";
 
 type Status = "loading" | "ready" | "unavailable";
 

@@ -27,7 +27,8 @@ export type Greeting = {
 
 type Arm = { joints: Record<string, { angle: number; setJointValue(value: number): unknown }> };
 
-export function createCompanion(so101: Arm, reduceMotion: boolean) {
+/* `onTap` is called as a gesture's taps land (Gesture.taps), with their strength. */
+export function createCompanion(so101: Arm, reduceMotion: boolean, onTap: (strength: number) => void = () => {}) {
     let greeting: Greeting = { title: null, media: null };
     let gesture: Gesture = COMPANION.greeting;
     let cut: { gesture: Gesture; at: number; out: number } | null = null;
@@ -45,8 +46,19 @@ export function createCompanion(so101: Arm, reduceMotion: boolean) {
         },
 
         get lookingAt() {
-            if (!playing()) return null;
+            if (!playing() || gesture.look === "viewer") return null;
             return gesture.look === "media" ? greeting.media ?? greeting.title : greeting.title;
+        },
+
+        /* Facing the visitor, out of the screen. */
+        get lookingAtViewer() {
+            return playing() && gesture.look === "viewer";
+        },
+
+        /* How square to the screen the arm should turn (0..1): eased in and out over the gesture. */
+        get facing() {
+            if (reduceMotion || !playing() || gesture.look !== "viewer") return 0;
+            return envelope(time, 0, lengthOf(gesture), 0.7);
         },
 
         get busy() {
@@ -56,7 +68,9 @@ export function createCompanion(so101: Arm, reduceMotion: boolean) {
         /* `free`: the arm is at rest, empty-handed or holding. `holding`: the logo is in its jaws, so they stay shut. */
         step(dt: number, { free, holding = false, jaws }: { free: boolean; holding?: boolean; jaws: { open: number; closed: number } }) {
             if (!busy()) return false;
+            const before = time;
             time += dt;
+            const taps = (gesture.taps ?? []).filter(({ at }) => before < at && time >= at);
             if (cut) {
                 cut.out += dt;
                 if (cut.out >= COMPANION.blend) cut = null;
@@ -76,6 +90,8 @@ export function createCompanion(so101: Arm, reduceMotion: boolean) {
                     joint.setJointValue(joint.angle + offset);
                 }
             }
+            // Once posed, so the tap lands where the jaws are.
+            for (const { strength } of taps) onTap(strength);
             return true;
         },
     };

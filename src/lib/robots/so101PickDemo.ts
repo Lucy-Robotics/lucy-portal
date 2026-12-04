@@ -205,6 +205,11 @@ export class So101PickDemo {
         return this.goal === 0 && this.progress === 0;
     }
 
+    /* Where the jaws meet, in world space. */
+    gripPoint(target = new THREE.Vector3()) {
+        return this.grip.getWorldPosition(target);
+    }
+
     /* At rest, empty-handed (idle) or holding the payload up. */
     get settled() {
         return this.goal === this.progress && (this.progress === 0 || this.progress === 1);
