@@ -1,0 +1,217 @@
+/* The site header and its mobile menu. */
+
+.header {
+    position: relative;
+
+    width: 100%;
+
+    background: var(--color-bg-comp);
+
+    border-bottom: var(--border-width) solid var(--color-border);
+
+    z-index: 10;
+}
+
+
+.header--sticky {
+    position: sticky;
+    top: 0;
+}
+
+@media (min-width: 960px) {
+    .header {
+        z-index: 22;
+    }
+}
+
+.header__bar {
+    width: var(--page-width);
+    margin-inline: auto;
+
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+
+    min-height: 64px;
+}
+
+
+/* Left */
+
+.header__left {
+    justify-self: start;
+}
+
+
+.header__brand {
+    display: inline-flex;
+
+    color: var(--color-highlight);
+
+    font-size: 2rem;
+    font-weight: var(--font-weight-bold);
+
+    text-decoration: none;
+}
+
+/* Center */
+
+.header__center {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+
+.header__center a {
+    color: var(--color-text-pri);
+
+    text-decoration: none;
+
+    font-size: 0.95rem;
+    font-weight: var(--font-weight-bold);
+}
+
+
+.header__right {
+    justify-self: end;
+
+    display: flex;
+    align-items: center;
+
+    gap: 0.5rem;
+}
+
+.header__user {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: var(--color-text-sec);
+    font-size: 0.9rem;
+    font-weight: var(--font-weight-bold);
+}
+
+.header__menu-toggle {
+    display: none;
+    justify-self: end;
+    align-items: center;
+    justify-content: center;
+
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-pri);
+    cursor: pointer;
+}
+
+.header__menu-toggle:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+}
+
+.header__menu-bars {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 1.25rem;
+}
+
+.header__menu-bars span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.header--menu-open .header__menu-bars span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.header--menu-open .header__menu-bars span:nth-child(2) {
+    opacity: 0;
+}
+
+.header--menu-open .header__menu-bars span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+.header__mobile-nav {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .header__bar {
+        grid-template-columns: 1fr auto;
+        min-height: 56px;
+    }
+
+    .header__brand {
+        font-size: 1.6rem;
+    }
+
+    .header__center,
+    .header__right {
+        display: none;
+    }
+
+    .header__menu-toggle {
+        display: inline-flex;
+    }
+
+    .header__mobile-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.75rem var(--page-gutter) 1.25rem;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-bg-comp);
+        max-height: min(70vh, 28rem);
+        overflow-y: auto;
+    }
+
+    .header__mobile-nav[hidden] {
+        display: none;
+    }
+
+    .header__mobile-nav a {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0.55rem 0.75rem;
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: var(--font-weight-bold);
+        border: 1px solid transparent;
+    }
+
+    .header__mobile-nav a:not(.header__button):hover,
+    .header__mobile-nav a:not(.header__button):focus-visible {
+        border-color: var(--color-border);
+    }
+
+    /* Buttons keep their own colours. */
+    .header__mobile-nav a:not(.header__button) {
+        color: var(--color-text-pri);
+    }
+
+    .header__mobile-nav a:not(.header__button):hover,
+    .header__mobile-nav a:not(.header__button):focus-visible {
+        color: var(--color-highlight);
+    }
+
+    .header__mobile-nav .header__button {
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 0 24px;
+        border: var(--border-width) solid var(--chamfer-border);
+    }
+}

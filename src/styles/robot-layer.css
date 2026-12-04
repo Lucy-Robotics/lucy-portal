@@ -1,0 +1,48 @@
+/* Above the header, since the arm reaches its logo on phones; click-through so links work. */
+.robot-layer {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    z-index: 20;
+
+    pointer-events: none;
+}
+
+html.robot-over-header .robot-glow {
+    z-index: 23;
+}
+
+html.robot-over-header .robot-layer {
+    z-index: 24;
+}
+
+/* The scene sets the drop-shadow per mark. */
+.robot-glow {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    z-index: 19;
+
+    pointer-events: none;
+}
+
+.robot-layer canvas,
+.robot-glow canvas {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 959px) {
+    .robot-layer,
+    .robot-glow {
+        position: absolute;
+    }
+}
+
+/* Hidden under the open mobile menu. */
+html:has(.header--menu-open) .robot-layer,
+html:has(.header--menu-open) .robot-glow {
+    visibility: hidden;
+}

@@ -5,6 +5,8 @@ type Pick = { progress: number; goal: number; holding: boolean };
 type State = {
     enter: number;
     view: number;
+    perch: number | null;
+    greeting: boolean;
     heroTarget: "hero" | "header" | null;
     logoOut: "hero" | "header" | null;
     plans: Record<string, {
@@ -15,6 +17,10 @@ type State = {
     waving: boolean;
     so101: { left: number; right: number; top: number; bottom: number };
     heroRect: { left: number; top: number; width: number; height: number };
+    drawRect: { left: number; top: number; width: number; height: number };
+    drawn: boolean;
+    inmoov: { left: number; right: number; top: number; bottom: number } | null;
+    boxLogo: { x: number; y: number } | null;
     heroLogoVisible: boolean | null;
     headerLogoVisible: boolean | null;
     animating: boolean;
@@ -36,6 +42,8 @@ async function settle(page: Page) {
 
 async function open(page: Page) {
     await page.goto("/");
+    // The tests scroll to spots between screens, which the page's scroll snapping would move off.
+    await page.addStyleTag({ content: "html { scroll-snap-type: none !important; }" });
     await page.waitForFunction(() => {
         const s = (window as unknown as { __robotPage?: Hook }).__robotPage?.state();
         return s && Object.keys(s.plans).length > 0;
@@ -216,5 +224,197 @@ test("InMoov waves", async ({ page }) => {
     await expect.poll(async () => (await state(page)).waving).toBe(true);
     const s = await settle(page);
     expect(s.waving).toBe(false);
+    expectLogosConsistent(s);
+});
+
+test("the arm greets each feature it stands by", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    for (const index of [0, 1]) {
+        await page.locator("[data-robot-perch]").nth(index).evaluate((perch) => {
+            perch.closest("article")?.scrollIntoView({ block: "center" });
+        });
+        await expect.poll(async () => (await state(page)).perch).toBe(index);
+        await expect.poll(async () => (await state(page)).greeting).toBe(true);
+        // Standing in the perches' column, alone: no InMoov beside it.
+        await expect.poll(async () => {
+            const perch = await page.locator("[data-robot-perch]").nth(index).boundingBox();
+            const { drawRect } = await state(page);
+            return Math.abs(drawRect.left - (perch?.x ?? NaN));
+        }).toBeLessThan(2);
+        expect((await state(page)).inmoov, "InMoov waits for the finale").toBeNull();
+    }
+    const s = await settle(page);
+    expect(s.greeting).toBe(false);
+    expect(s.view, "still the arm's shot").toBe(0);
+});
+
+test("the arm stays put from one feature to the next", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    await page.locator("article.home__feature").first().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).perch).toBe(0);
+    // Wherever it is between the two features, the arm stands at the same place on screen.
+    const tops: number[] = [];
+    for (const share of [0, 0.25, 0.6, 1]) {
+        await scrollBetween(page, "article.home__feature:nth-of-type(1)", "article.home__feature:nth-of-type(2)", share);
+        await page.waitForTimeout(300);
+        const s = await state(page);
+        expect(s.drawn).toBe(true);
+        tops.push(s.drawRect.top);
+    }
+    expect(Math.max(...tops) - Math.min(...tops), "fixed on screen").toBeLessThan(2);
+    // Past halfway, it acts out the next feature.
+    await expect.poll(async () => (await state(page)).perch).toBe(1);
+});
+
+/* Scrolls `share` of the way from one element's centre reaching the middle of the screen (below the header) to the other's. */
+const scrollBetween = (page: Page, from: string, to: string, share: number) => page.evaluate(({ from, to, share }) => {
+    const header = document.querySelector(".header")?.getBoundingClientRect().bottom ?? 0;
+    const middle = header + (window.innerHeight - header) / 2;
+    const [a, b] = [from, to].map((selector) => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+    });
+    window.scrollBy(0, a + (b - a) * share - middle);
+}, { from, to, share });
+
+/* Scrolls the element's top to `offset` px below the header. */
+const scrollTopTo = (page: Page, selector: string, offset: number) => page.evaluate(({ selector, offset }) => {
+    const header = document.querySelector(".header")?.getBoundingClientRect().bottom ?? 0;
+    window.scrollBy(0, document.querySelector(selector)!.getBoundingClientRect().top - header - offset);
+}, { selector, offset });
+
+test("the arm leaves in its box, then comes up with the first feature", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    const box = page.locator(".robot-showcase__frame");
+
+    // Half its box scrolled away: still in it, the logo too.
+    await scrollTopTo(page, ".home__features-header", 0);
+    await page.evaluate(() => {
+        const header = document.querySelector(".header")?.getBoundingClientRect().bottom ?? 0;
+        const frame = document.querySelector(".robot-showcase__frame")!.getBoundingClientRect();
+        window.scrollBy(0, frame.bottom - header - frame.height / 2);
+    });
+    await page.waitForTimeout(300);
+    let s = await state(page);
+    expect(s.drawn, "seen in its box").toBe(true);
+    const inBox = (await box.boundingBox())!;
+    expect(Math.abs(s.drawRect.top - inBox.y), "scrolling away with the box").toBeLessThan(2);
+    expect(s.perch).toBeNull();
+    const logo = s.boxLogo!;
+    expect(logo, "the logo stays in the box").not.toBeNull();
+    expect(logo.y).toBeGreaterThan(inBox.y);
+    expect(logo.y).toBeLessThan(inBox.y + inBox.height);
+
+    // The features' header alone on screen.
+    await scrollTopTo(page, ".home__features-header", 0);
+    await page.waitForTimeout(300);
+    const alone = await state(page);
+    expect(alone.perch).toBeNull();
+    expect(alone.so101.top, "the header has the screen to itself: the arm is all below it").toBeGreaterThanOrEqual(page.viewportSize()!.height);
+
+    // Coming up with the first feature, to its spot, lined up with the features' column.
+    await scrollTopTo(page, "article.home__feature", 0);
+    await expect.poll(async () => (await state(page)).perch).toBe(0);
+    const spot = (await state(page)).drawRect;
+    const perch = (await page.locator("[data-robot-perch]").first().boundingBox())!;
+    expect(Math.abs(spot.left - perch.x)).toBeLessThan(2);
+    expect(Math.abs(spot.width - perch.width)).toBeLessThan(2);
+    await scrollTopTo(page, "article.home__feature", 200);
+    await page.waitForTimeout(300);
+    s = await state(page);
+    expect(s.drawn, "rising into view").toBe(true);
+    expect(Math.abs(s.drawRect.top - spot.top - 200), "200px below its spot, with the feature").toBeLessThan(2);
+});
+
+test("InMoov's frame catches the arm, then the camera pans to InMoov", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    await page.locator("article.home__feature").last().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).perch).not.toBeNull();
+    const at = async (share: number) => {
+        await scrollBetween(page, "article.home__feature:last-of-type", "[data-robot-finale]", share);
+        await page.waitForTimeout(300);
+        return state(page);
+    };
+    // Still at its perch, drawn, framed on the arm.
+    const leaving = await at(0.4);
+    expect(leaving.view).toBe(0);
+    expect(leaving.perch).not.toBeNull();
+    expect(leaving.drawn).toBe(true);
+    // Once the frame is centred the arm is in it, and the camera pans over to InMoov.
+    await at(1);
+    const frame = (await page.locator("[data-robot-finale]").boundingBox())!;
+    await expect.poll(async () => (await state(page)).view).toBeGreaterThan(0.99);
+    const there = await state(page);
+    expect(there.drawn).toBe(true);
+    expect(Math.abs(there.drawRect.top - frame.y), "in his frame").toBeLessThan(2);
+    expect(Math.abs(there.drawRect.left - frame.x)).toBeLessThan(2);
+    expect(there.so101, "the arm stays in the shot, beside InMoov").not.toBeNull();
+});
+
+test("in the finale, the logo appears before the arm takes it, and goes once put back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    await open(page);
+    await page.locator("article.home__feature").last().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    await page.locator("[data-robot-finale]").evaluate((frame) => frame.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).view, { timeout: 20_000 }).toBeGreaterThan(0.99);
+    expect((await state(page)).boxLogo, "no logo until wanted").toBeNull();
+    const arm = (await state(page)).so101!;
+    await page.mouse.click((arm.left + arm.right) / 2, (arm.top + arm.bottom) / 2);
+    await page.waitForTimeout(250);
+    let s = await state(page);
+    expect(s.boxLogo, "appearing").not.toBeNull();
+    expect(s.box.progress, "the arm waits for it").toBe(0);
+    await expect.poll(async () => (await state(page)).box.holding, { timeout: 10_000 }).toBe(true);
+    await page.mouse.click((arm.left + arm.right) / 2, (arm.top + arm.bottom) / 2);
+    await expect.poll(async () => (await state(page)).box.progress, { timeout: 10_000 }).toBe(0);
+    await expect.poll(async () => (await state(page)).boxLogo).toBeNull();
+    s = await state(page);
+    expect(s.box.holding).toBe(false);
+});
+
+test("loaded at the bottom of the page, the arm is still at its perches on the way up", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the arm in its box");
+    // As a reload restores the scroll: at the bottom before the robots lay out.
+    await page.addInitScript(() => {
+        const pin = setInterval(() => window.scrollTo(0, document.documentElement.scrollHeight), 16);
+        window.addEventListener("load", () => setTimeout(() => clearInterval(pin), 1500));
+    });
+    await open(page);
+    expect(await page.evaluate(() => window.scrollY), "loaded at the bottom").toBeGreaterThan(2000);
+    for (const feature of [5, 2, 0]) {
+        await page.locator("article.home__feature").nth(feature).evaluate((article) => article.scrollIntoView({ block: "center" }));
+        await expect.poll(async () => (await state(page)).perch).toBe(feature);
+        const s = await state(page);
+        expect(s.enter, "landed").toBe(1);
+        expect(s.drawn).toBe(true);
+        expect(s.so101!.bottom, "on screen").toBeGreaterThan(0);
+        expect(s.so101!.top, "on screen").toBeLessThan(await page.evaluate(() => window.innerHeight));
+    }
+});
+
+test("nothing is drawn with no robot on screen", async ({ page }) => {
+    await open(page);
+    // Straight from the features, where the arm is fixed on screen.
+    await page.locator("article.home__feature").first().evaluate((feature) => feature.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => (await state(page)).drawn).toBe(false);
+    const s = await settle(page);
+    expect(s.drawn).toBe(false);
+    expect(s.animating).toBe(false);
+});
+
+test("InMoov waves at the end of the page", async ({ page }) => {
+    await open(page);
+    await page.locator("[data-robot-finale]").evaluate((frame) => frame.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => (await state(page)).view, { timeout: 20_000 }).toBeGreaterThan(0.95);
+    await expect.poll(async () => (await state(page)).waving).toBe(true);
+    const s = await settle(page);
+    expect(s.perch).toBeNull();
     expectLogosConsistent(s);
 });

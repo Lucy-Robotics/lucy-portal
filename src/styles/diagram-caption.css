@@ -1,0 +1,61 @@
+/* The text under a diagram, for the node in focus (DiagramCaption.tsx). */
+
+.diagram__caption {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+
+    border-top: var(--border-width) solid var(--diagram-line);
+}
+
+.diagram__caption-slot {
+    display: grid;
+}
+
+.diagram__caption-slot > * {
+    grid-area: 1 / 1;
+}
+
+.diagram__caption-sizer {
+    visibility: hidden;
+}
+
+.diagram__caption-body {
+    animation: diagram-caption-in 0.15s ease both;
+}
+
+@keyframes diagram-caption-in {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+    }
+}
+
+.diagram__caption strong {
+    display: block;
+    margin-bottom: 0.25rem;
+
+    color: var(--color-highlight);
+
+    font-weight: var(--font-weight-medium);
+}
+
+.diagram__caption p {
+    margin: 0;
+
+    color: var(--color-text-sec);
+
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.diagram__caption .diagram__hint {
+    margin-top: 0.75rem;
+
+    font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .diagram__caption-body {
+        animation: none;
+    }
+}

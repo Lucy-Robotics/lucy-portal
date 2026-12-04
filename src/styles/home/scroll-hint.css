@@ -1,0 +1,46 @@
+.home__scroll-hint {
+    position: absolute;
+    bottom: 1.25rem;
+    left: calc(100% / 6);
+    translate: -50% 0;
+
+    display: flex;
+    padding: 0.5rem;
+
+    background: none;
+    border: none;
+    color: var(--color-text-sec);
+    font-size: 1.5rem;
+
+    cursor: pointer;
+    animation: home-scroll-hint-bounce 2s ease-in-out infinite;
+    transition: opacity 0.3s, visibility 0.3s, color 0.2s;
+}
+
+.home__scroll-hint:hover:not(:disabled) {
+    background: none;
+    color: var(--color-highlight);
+}
+
+.home__scroll-hint--hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@keyframes home-scroll-hint-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(0.4rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home__scroll-hint {
+        animation: none;
+    }
+}
+
+@media (max-width: 959px) {
+    /* The robot below the tagline already invites a scroll. */
+    .home__scroll-hint {
+        display: none;
+    }
+}
