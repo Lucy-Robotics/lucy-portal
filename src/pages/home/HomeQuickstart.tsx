@@ -2,7 +2,7 @@ import { QUICKSTART_STEPS } from "../../constants/home/quickstartSteps.ts";
 import "../../styles/home/chapter.css";
 import "../../styles/home/quickstart.css";
 
-/* Chapter 02: the three commands to run Lucy. */
+/* Chapter 02: the commands to run Lucy. */
 export default function HomeQuickstart() {
     return (
         <section
@@ -14,7 +14,7 @@ export default function HomeQuickstart() {
             </p>
             <h2 id="home-quickstart-title" className="home__chapter-title" data-reveal>
                 Up and running in{" "}
-                <span className="text-highlight">three commands</span>.
+                <span className="text-highlight">four commands</span>.
             </h2>
 
             <ol className="home__steps">
@@ -36,9 +36,9 @@ export default function HomeQuickstart() {
 
             <div data-reveal>
                 <p className="home__quickstart-note">
-                    Then enable{" "}
+                    Then press Enter on{" "}
                     <span className="home__highlight">
-                        Core + Control Panel
+                        Launch
                     </span>{" "}
                     and open{" "}
                     <a
