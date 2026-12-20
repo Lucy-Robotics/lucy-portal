@@ -4,7 +4,7 @@ import { SiTmux } from "react-icons/si";
 import CommandTerminal from "../components/CommandTerminal.tsx";
 import ExternalLinkIcon from "../components/ExternalLinkIcon.tsx";
 import { GitIcon, LinuxIcon, PythonIcon, WindowsIcon } from "../components/svg/index.ts";
-import { EXTERNAL_LINKS, INSTALLER_URL } from "../constants/Links.ts";
+import { EXTERNAL_LINKS } from "../constants/Links.ts";
 import type { Icon } from "../types/icon.ts";
 import "../styles/download.css";
 
@@ -35,18 +35,11 @@ const REQUIREMENTS: {
     },
 ];
 
-const CURL_LINES = [
-    `curl -fsSL "${INSTALLER_URL}" -o installer.py \\`,
-    "  && python3 installer.py \\",
-    "  && rm installer.py \\",
-    "  && cd lucy_ws \\",
-    "  && python3 Lucy.py",
-];
-
 const LINUX_LINES = [
-    "git clone -b release/v0.3.0 https://github.com/Lucy-Robotics/lucy_ws.git",
-    "cd lucy_ws",
-    "python3 Lucy.py",
+    "git clone https://github.com/Lucy-Robotics/lucy",
+    "cd lucy",
+    "python3 install.py",
+    "lucy",
 ];
 
 const Download = () => {
@@ -89,8 +82,8 @@ const Download = () => {
                 <h2 className="download__section-title">Install &amp; Launch</h2>
 
                 <p className="download__section-subtext">
-                    Clone the workspace, then let the Python manager build and
-                    launch everything.
+                    Clone the repository, let the installer build everything,
+                    then launch Lucy.
                 </p>
 
                 <div className="download__install-grid">
@@ -133,8 +126,8 @@ const Download = () => {
 
                         <div className="download__install-card-body">
                             <p className="download__install-text">
-                                Download the latest Lucy.exe from the Lucy
-                                Windows releases page and run it.
+                                Download Lucy.exe from the latest release
+                                and run it.
                             </p>
                         </div>
 
@@ -152,17 +145,6 @@ const Download = () => {
                     </article>
                 </div>
 
-                <div className="chamfer download__curl-panel">
-                    <h3 className="download__curl-title">Or use the curl installer</h3>
-
-                    <div className="download__terminal--wide">
-                        <CommandTerminal
-                            lines={CURL_LINES}
-                            label="curl installer command"
-                        />
-                    </div>
-                </div>
-
                 <p className="download__install-footer">
                     Prefer to read first? The full guide lives in the{" "}
                     <a
@@ -171,7 +153,7 @@ const Download = () => {
                         rel="noopener noreferrer"
                         className="download__highlight"
                     >
-                        lucy_ws README
+                        Lucy README
                     </a>{" "}
                     and the{" "}
                     <a

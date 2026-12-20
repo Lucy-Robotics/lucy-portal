@@ -119,6 +119,8 @@
 .download__install-card {
     display: flex;
     flex-direction: column;
+    /* A grid item grows to its longest line and widens the page on phones. */
+    min-width: 0;
 }
 
 .download__install-card-title {
@@ -229,26 +231,6 @@ a.download__highlight:hover {
     text-decoration: underline;
 }
 
-.download__curl-panel {
-    width: 100%;
-    margin-top: 2rem;
-    padding: 1.5rem;
-}
-
-.download__curl-title {
-    margin: 0;
-
-    color: var(--color-text-pri);
-
-    font-size: 1.2rem;
-    font-weight: var(--font-weight-bold);
-    text-align: left;
-}
-
-.download__terminal--wide {
-    margin-top: 1rem;
-}
-
 .copy-button {
     position: absolute;
     top: 0.5rem;
@@ -324,5 +306,10 @@ a.download__highlight:hover {
 
     .download__terminal-body {
         font-size: 0.75rem;
+    }
+
+    .download__terminal-line {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
     }
 }
