@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import type { NodeResult, Result } from "axe-core";
 import { mockBackend } from "./fixtures.ts";
 import { AXE_ATTACHMENT, type ScanIssue, type ScanResult } from "./reporter.ts";
+import { openPage } from "../openPage.ts";
+import { ROUTES } from "../routes.ts";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -10,17 +12,6 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ROBOT_LAYERS = ".robot-layer, .robot-glow";
 
 const DIAGRAM_TEXT = ".diagram__svg text";
-
-const ROUTES = [
-    "/",
-    "/download",
-    "/blog",
-    "/blog/1",
-    "/roadmap",
-    "/accessibility",
-    "/legal",
-    "/does-not-exist",
-];
 
 test.beforeEach(async ({ page }) => {
     await mockBackend(page);
@@ -49,17 +40,6 @@ test("main buttons keep their contrast on hover", async ({ page, isMobile }) => 
         );
     }
 });
-
-// Scans the settled layout: web fonts change text size, and with it contrast and target sizes.
-async function openPage(page: Page, route: string) {
-    await page.goto(route);
-    await page.waitForLoadState("networkidle");
-    await page.evaluate(() => document.fonts.ready);
-    // The robots' canvases only arrive once their scene is built, which can outlast the network on slow machines.
-    await page
-        .locator(".robot-showcase__status", { hasText: "Loading" })
-        .waitFor({ state: "detached", timeout: 30_000 });
-}
 
 async function expectNoViolations(page: Page, builder: AxeBuilder, label: string) {
     await pinRobotCanvases(page);
