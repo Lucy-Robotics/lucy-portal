@@ -1,7 +1,7 @@
 import { classes } from "../lib/diagram.ts";
 import "../styles/diagram-stack.css";
 
-type Chip = { text: string; on: boolean; ghost?: boolean };
+type Chip = { text: string; on: boolean };
 
 /* Phones: a diagram's blocks as stacked groups of chips, joined by connectors (diagram-stack.css). */
 export default function DiagramStack<Id extends string>({ groups, chip, choose }: {
@@ -16,13 +16,13 @@ export default function DiagramStack<Id extends string>({ groups, chip, choose }
                     <span className="diagram__group-label">{group.label}</span>
                     <div className="diagram__chips">
                         {group.ids.map((id) => {
-                            const { text, on, ghost } = chip(id);
+                            const { text, on } = chip(id);
                             return (
                                 <button
                                     key={id}
                                     type="button"
                                     aria-pressed={on}
-                                    className={classes("diagram__chip", on && "is-active", !!ghost && "is-ghost")}
+                                    className={classes("diagram__chip", on && "is-active")}
                                     onClick={() => choose(id)}
                                 >
                                     {text}

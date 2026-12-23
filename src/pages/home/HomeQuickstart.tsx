@@ -14,7 +14,7 @@ export default function HomeQuickstart() {
             </p>
             <h2 id="home-quickstart-title" className="home__chapter-title" data-reveal>
                 Up and running in{" "}
-                <span className="text-highlight">four commands</span>.
+                <span className="text-highlight">three steps</span>.
             </h2>
 
             <ol className="home__steps">
@@ -36,11 +36,7 @@ export default function HomeQuickstart() {
 
             <div data-reveal>
                 <p className="home__quickstart-note">
-                    Then press Enter on{" "}
-                    <span className="home__highlight">
-                        Launch
-                    </span>{" "}
-                    and open{" "}
+                    Lucy opens at{" "}
                     <a
                         href="http://localhost:4004"
                         className="home__highlight"

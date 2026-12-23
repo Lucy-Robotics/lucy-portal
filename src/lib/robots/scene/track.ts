@@ -108,8 +108,11 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
 
             if (a.kind === "box" && b.kind === "perch") {
                 if (a.rect.top + a.rect.height > headerBottom) return frameAt(a);
+                // Up from under the screen as the box is gone, to its spot as the feature gets to its own.
                 const below = Math.max(0, b.anchor.top - headerBottom);
-                const rising = { ...b, rect: { ...b.rect, top: b.rect.top + below } };
+                const gap = b.anchor.top - (a.rect.top + a.rect.height);
+                const speed = Math.max(1, (viewHeight() - b.rect.top) / Math.max(gap, 1));
+                const rising = { ...b, rect: { ...b.rect, top: b.rect.top + below * speed } };
                 return frameAt(rising, { perch: b.anchor.top <= middle ? b.index : null });
             }
             // Into the finale: the arm waits at its perch until InMoov's frame rises to it, and settles into

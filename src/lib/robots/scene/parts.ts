@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import type { URDFRobot } from "urdf-loader";
 
-import { BODY_COLOR, INMOOV_COLOR, INMOOV_HEIGHT, INMOOV_X, IRIS_SIZE, MECHANISM_COLOR, PUPIL_SIZE } from "../config.ts";
+import { BODY_COLOR, INMOOV_COLOR, INMOOV_HEIGHT, INMOOV_X, IRIS_COLOR, IRIS_SIZE, MECHANISM_COLOR, PUPIL_SIZE } from "../config.ts";
 import { createLucyGlowMaterial, createLucyInfinity, type InfinityShape } from "../lucyInfinity.ts";
 import { forEachOwnMesh } from "../robotModel.ts";
+import { paintInMoov } from "./inmoovLook.ts";
 
-const INMOOV_MECHANISM_LINKS = /^neck_link$/;
 const INMOOV_EYE_LINKS = /eye(Left|Right)_link$/;
 
 /* The infinities are drawn on their own layer as well, for their glow. */
@@ -97,11 +97,21 @@ export function createGround(radius: number, accent: string) {
     return ground;
 }
 
+/* The box's floor, like the control panel's 3D view. The fog fades it out. */
+export function createGrid(color: string) {
+    const grid = new THREE.GridHelper(2, 20, color, color);
+    grid.material.transparent = true;
+    grid.material.depthWrite = false;
+    grid.renderOrder = -1;
+    grid.visible = false;
+    return grid;
+}
+
 /* InMoov comes in Blender units, so it's scaled to its real height and stood on the floor. */
-export function standInMoov(inmoov: URDFRobot, materials: Materials, irisColor: string) {
+export function standInMoov(inmoov: URDFRobot) {
+    paintInMoov(inmoov);
     const eyes: THREE.Mesh[] = [];
     for (const [name, link] of Object.entries(inmoov.links)) {
-        if (INMOOV_MECHANISM_LINKS.test(name)) forEachOwnMesh(link, (mesh) => (mesh.material = materials.mechanism));
         if (INMOOV_EYE_LINKS.test(name)) forEachOwnMesh(link, (mesh) => eyes.push(mesh));
     }
     const base = new THREE.Group();
@@ -112,13 +122,13 @@ export function standInMoov(inmoov: URDFRobot, materials: Materials, irisColor: 
     base.scale.setScalar(scale);
     base.position.set(INMOOV_X, -raw.min.y * scale, 0);
     base.updateMatrixWorld(true);
-    for (const eye of eyes) eye.material = createEyeMaterial(eye, irisColor);
+    for (const eye of eyes) eye.material = createEyeMaterial(eye);
     return base;
 }
 
 /* The eye meshes have no texture or UVs, so the iris and pupil are drawn by
    distance from the eyeball's forward axis (toward the viewer at rest). */
-function createEyeMaterial(eye: THREE.Mesh, irisColor: string) {
+function createEyeMaterial(eye: THREE.Mesh) {
     const material = new THREE.MeshStandardMaterial({ color: INMOOV_COLOR, roughness: 0.4, metalness: 0, flatShading: true });
     eye.geometry.computeBoundingBox();
     const box = eye.geometry.boundingBox!;
@@ -128,7 +138,7 @@ function createEyeMaterial(eye: THREE.Mesh, irisColor: string) {
         eyeForward: { value: new THREE.Vector3(0, 0, 1).transformDirection(eye.matrixWorld.clone().invert()) },
         irisRadius: { value: IRIS_SIZE * radius },
         pupilRadius: { value: PUPIL_SIZE * radius },
-        irisColor: { value: new THREE.Color(irisColor) },
+        irisColor: { value: new THREE.Color(IRIS_COLOR) },
     };
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);

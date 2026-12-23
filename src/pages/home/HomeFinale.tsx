@@ -12,7 +12,7 @@ export default function HomeFinale({ ref }: { ref: Ref<HTMLElement> }) {
                     <span className="kicker__sep">//</span> One last thing
                 </p>
                 <h2 id="home-finale-title" className="home__chapter-title" data-reveal>
-                    Lucy isn&apos;t built for one robot. It&apos;s built for{" "}
+                    Lucy works with{" "}
                     <span className="text-highlight">every robot</span>.
                 </h2>
                 <p className="home__description" data-reveal>

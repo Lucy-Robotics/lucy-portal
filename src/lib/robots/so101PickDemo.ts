@@ -26,16 +26,13 @@ type PickPlan = {
     grasp: THREE.Vector3;
     /* Direction the gripper would rather point at the grasp. */
     lean: THREE.Vector3;
-    /* Where the gripper's grasp point waits at rest, and its lean there. */
-    rest: THREE.Vector3;
-    restLean: THREE.Vector3;
+    /* Joint values where the arm waits. */
+    rest: Pose;
     /* Where it holds the payload once taken, and its lean there. */
     carry: THREE.Vector3;
     carryLean: THREE.Vector3;
     /* Back-off along the gripper's axis before and after grasping, in metres. */
     approach: number;
-    /* Use these joint values instead of solving `rest`, so plans on one arm share a rest pose. */
-    restPose?: number[];
     /* False to skip squaring up: fine for a thin round part, and it reaches much further. */
     square?: boolean;
     /* Extra wrist roll, in radians. */
@@ -54,7 +51,7 @@ export class So101PickDemo {
     }
 
     private inReach = false;
-    private missed: Record<"grasp" | "approach" | "rest" | "carry", number> = { grasp: NaN, approach: NaN, rest: NaN, carry: NaN };
+    private missed: Record<"grasp" | "approach" | "carry", number> = { grasp: NaN, approach: NaN, carry: NaN };
 
     private readonly payload: Payload;
     private readonly robot: URDFRobot;
@@ -144,7 +141,7 @@ export class So101PickDemo {
         const square = plan.square ?? true;
         let grasp = yield* this.ik.solveFor(plan.grasp, [0, 0, 0.5, 0.5], { square });
         if (grasp.error >= REACH_TOLERANCE) {
-            this.missed = { grasp: grasp.error, approach: NaN, rest: NaN, carry: NaN };
+            this.missed = { grasp: grasp.error, approach: NaN, carry: NaN };
             this.inReach = false;
             this.keys = [{ at: 0, q: grasp.q }, { at: 1, q: grasp.q }];
             return;
@@ -157,13 +154,7 @@ export class So101PickDemo {
         const approach = yield* this.ik.solveFor(plan.grasp.clone().addScaledVector(axis, -plan.approach), grasp.q, { square });
         this.ik.lean = plan.carryLean.clone().normalize();
         const carry = yield* this.ik.solveFor(plan.carry, approach.q, { square });
-        // At rest it holds nothing, so it may turn out of square.
-        this.ik.lean = plan.restLean.clone().normalize();
-        const rest = plan.restPose
-            ? { q: plan.restPose.slice(), error: 0 }
-            : yield* this.ik.solveFor(plan.rest, approach.q, { square: false });
-        this.missed = { grasp: grasp.error, approach: approach.error, rest: rest.error, carry: carry.error };
-        // Rest needn't be exact, it's only where the arm waits.
+        this.missed = { grasp: grasp.error, approach: approach.error, carry: carry.error };
         this.inReach = [grasp, approach, carry].every((solution) => solution.error < REACH_TOLERANCE);
 
         // The payload's pose in the grip, measured at the grasp with jaws closed.
@@ -174,7 +165,7 @@ export class So101PickDemo {
         this.heldOffset.copy(this.grip.matrixWorld).invert().multiply(object.matrixWorld);
 
         this.keys = [
-            { at: 0, q: rest.q },
+            { at: 0, q: plan.rest },
             { at: APPROACH_AT, q: approach.q },
             { at: CLOSE_START, q: grasp.q },
             { at: ATTACH_AT, q: grasp.q }, // hold still while the jaws close
@@ -194,11 +185,6 @@ export class So101PickDemo {
 
     get looking() {
         return { x: this.look.current.x, y: this.look.current.y };
-    }
-
-    /* Rest joint values, to share with other plans on the same arm. */
-    get restPose() {
-        return this.keys[0].q.slice();
     }
 
     get idle() {
@@ -270,6 +256,14 @@ export class So101PickDemo {
     preview(t: number) {
         this.pose(t, 0);
         this.robot.updateMatrixWorld(true);
+    }
+
+    /* At rest looking straight ahead, wherever the cursor is. */
+    previewRest() {
+        const look = this.look.current.clone();
+        this.look.current.set(0, 0);
+        this.preview(0);
+        this.look.current.copy(look);
     }
 
     /* Timeline target. 0 is rest, 0.5 at the grasp with jaws open, 1 holding. */

@@ -42,11 +42,6 @@
     background: var(--color-bg-raised);
 }
 
-.diagram__chip.is-ghost {
-    border-style: dashed;
-    color: var(--color-text-sec);
-}
-
 .diagram__chip.is-active,
 .diagram__chip.is-active:hover:not(:disabled) {
     border-color: var(--color-highlight);

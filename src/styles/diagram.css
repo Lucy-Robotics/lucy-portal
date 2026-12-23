@@ -1,4 +1,4 @@
-/* The live diagrams' figure and SVG (LucyDiagram.tsx, MultiClientDiagram.tsx). */
+/* The live diagram's figure and SVG (LucyDiagram.tsx). */
 
 .diagram {
     --chamfer: 1.5rem;
@@ -23,8 +23,8 @@
 .diagram__column {
     fill: var(--color-highlight);
 
-    font-size: 11px;
-    letter-spacing: 0.14em;
+    font-size: 14px;
+    letter-spacing: 0.08em;
 }
 
 .diagram__edge {
@@ -37,10 +37,6 @@
 
 .diagram__edge.is-lit {
     stroke: var(--color-highlight);
-}
-
-.diagram__edge--ghost {
-    stroke-dasharray: 3 4;
 }
 
 .diagram__node {
@@ -57,7 +53,7 @@
 .diagram__node text {
     fill: var(--color-text-pri);
 
-    font-size: 14px;
+    font-size: 19px;
 }
 
 .diagram__node polygon,
@@ -67,19 +63,6 @@
 
 .diagram__node.is-inner polygon {
     fill: var(--color-bg-page);
-}
-
-.diagram__node.is-inner text {
-    font-size: 13px;
-}
-
-.diagram__node.is-ghost polygon {
-    stroke: var(--diagram-line);
-    stroke-dasharray: 4 4;
-}
-
-.diagram__node.is-ghost text {
-    fill: var(--color-text-sec);
 }
 
 .diagram__node--core.is-lit polygon {
@@ -95,39 +78,8 @@
     fill: var(--color-highlight);
 }
 
-.diagram__node .diagram__core-title {
-    font-size: 16px;
-    font-weight: var(--font-weight-bold);
-}
-
-.diagram__node .diagram__note {
-    fill: var(--color-text-sec);
-
-    font-size: 12px;
-}
-
 .diagram__node:focus-visible polygon {
     stroke: var(--color-text-pri);
-}
-
-.diagram--clients .diagram__node text {
-    font-size: 19px;
-}
-
-.diagram--clients .diagram__node .diagram__core-title {
-    font-size: 21px;
-}
-
-.diagram--clients .diagram__node .diagram__note {
-    font-size: 16px;
-}
-
-.diagram__node.is-driver polygon {
-    stroke: var(--color-highlight);
-}
-
-.diagram__node.is-driver .diagram__note {
-    fill: var(--color-highlight);
 }
 
 @media (max-width: 600px) {

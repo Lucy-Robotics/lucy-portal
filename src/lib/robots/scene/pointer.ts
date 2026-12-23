@@ -4,16 +4,19 @@ import * as THREE from "three";
 import { HIT_SLOP } from "../config.ts";
 import type { RobotName } from "../robotPageScene.ts";
 import type { Payload } from "./parts.ts";
-import { contains, rayFrom, toScreen, viewHeight, viewWidth, type Rect } from "./screen.ts";
+import { contains, rayFrom, screenBounds, toScreen, viewHeight, viewWidth, type Rect } from "./screen.ts";
 
 type PointerScene = {
     camera: THREE.Camera;
     drawRect: () => Rect;
     arm: THREE.Object3D;
     heroPayload: Payload;
+    boxPayload: Payload;
     humanoid: () => THREE.Object3D | null;
     /* Where the robots are drawn (a box or frame), or null when they're free on screen. */
     shownIn: () => Rect | null;
+    /* The arm can be moved by hand. */
+    canGrab: () => boolean;
     onChange: () => void;
 };
 
@@ -30,22 +33,39 @@ export function createPointer(s: PointerScene) {
         if (humanoid?.visible && raycaster.intersectObject(humanoid, true).length) return "inmoov";
         return null;
     };
+    /* The whole mark counts, holes included. */
+    const onBoxLogo = (x: number, y: number) => {
+        if (!s.boxPayload.shown) return false;
+        const { left, right, top, bottom } = screenBounds(s.boxPayload.infinity, s.camera, s.drawRect());
+        return contains({ left, top, width: right - left, height: bottom - top }, x, y);
+    };
+    /* What `probe` finds at a point, else the nearest thing within HIT_SLOP of it. */
+    const around = <T>(x: number, y: number, probe: (x: number, y: number) => T | null) => {
+        let found = probe(x, y);
+        for (let i = 0; i < 8 && !found; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            found = probe(x + Math.cos(angle) * HIT_SLOP, y + Math.sin(angle) * HIT_SLOP);
+        }
+        return found;
+    };
     const hitTest = (x: number, y: number): RobotName | null => {
         // In a box, only what's inside it counts.
         const shown = s.shownIn();
         if (shown && !contains(shown, x, y)) return null;
-        const exact = hitAt(x, y);
-        if (exact) return exact;
-        for (let i = 0; i < 8; i++) {
-            const angle = (i / 8) * Math.PI * 2;
-            const robot = hitAt(x + Math.cos(angle) * HIT_SLOP, y + Math.sin(angle) * HIT_SLOP);
-            if (robot) return robot;
-        }
-        return null;
+        if (onBoxLogo(x, y)) return "so101";
+        return around(x, y, hitAt);
     };
 
     return {
         hitTest,
+        onBoxLogo,
+
+        /* The spot of the arm (or of the logo in its jaws) under a screen point. */
+        armAt(x: number, y: number) {
+            const shown = s.shownIn();
+            if (shown && !contains(shown, x, y)) return null;
+            return around(x, y, (px, py) => rayFrom(px, py, s.camera, s.drawRect()).intersectObject(s.arm, true)[0] ?? null);
+        },
 
         // Judged before anything moves; a hovered robot holds still so the click lands where aimed.
         hovered() {
@@ -53,6 +73,7 @@ export function createPointer(s: PointerScene) {
                 hoverPending = false;
                 hovered = pointer ? hitTest(pointer.x, pointer.y) : null;
                 document.documentElement.classList.toggle("robot-hover", hovered !== null);
+                document.documentElement.classList.toggle("robot-hover-arm", hovered === "so101" && s.canGrab());
             }
             return hovered;
         },

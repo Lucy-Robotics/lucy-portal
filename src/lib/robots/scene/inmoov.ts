@@ -5,15 +5,20 @@ import { InMoovWave } from "../inmoovWave.ts";
 import { clamp } from "../math.ts";
 import { ROBOT_ASSETS } from "../robotAssets.ts";
 import { loadRobot } from "../robotModel.ts";
+import { loadHat, wearHat } from "./inmoovLook.ts";
 import { standInMoov, type Materials } from "./parts.ts";
 
-export async function loadInMoov(materials: Materials, accent: string) {
-    // InMoov's URDF colours are Blender leftovers, so its parts are coloured by link.
-    const robot = await loadRobot(ROBOT_ASSETS.inmoov.urdf, ROBOT_ASSETS.inmoov.glb, () => materials.inmoov);
+export async function loadInMoov(materials: Materials) {
+    const [robot, hat] = await Promise.all([
+        loadRobot(ROBOT_ASSETS.inmoov.urdf, ROBOT_ASSETS.inmoov.glb, () => materials.inmoov),
+        loadHat(),
+    ]);
     const head = robot.links["i01.head.rothead_link"];
+    const humanoid = standInMoov(robot);
+    wearHat(head, hat);
     return {
         robot,
-        humanoid: standInMoov(robot, materials, accent),
+        humanoid,
         head,
         wave: new InMoovWave(robot),
         lookAt(camera: THREE.Camera) {

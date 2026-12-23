@@ -1,4 +1,4 @@
-/* Above the header, since the arm reaches its logo on phones; click-through so links work. */
+/* Under the header, except while the arm plays with a logo (overHeader.ts); click-through so links work. */
 .robot-layer {
     position: fixed;
     inset: 0 0 auto;

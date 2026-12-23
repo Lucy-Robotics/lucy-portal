@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { keepEarlyClick } from "../lib/robots/earlyClick.ts";
 import { prefetchHeroAssets } from "../lib/robots/robotAssets.ts";
 import type { RobotPageScene } from "../lib/robots/robotPageScene.ts";
-import { hasWebGl } from "../lib/webgl.ts";
 import RobotClickHint from "./RobotClickHint.tsx";
 import "../styles/robot-layer.css";
 import "../styles/robot-logo-states.css";
@@ -32,15 +31,15 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
     const hintRef = useRef<HTMLButtonElement>(null);
     const frameRef = useRef<HTMLElement>(null);
     const sceneRef = useRef<RobotPageScene | null>(null);
-    const [webGl] = useState(hasWebGl);
-    const [status, setStatus] = useState<Status>(webGl ? "loading" : "unavailable");
+    // Without WebGL the scene fails to build, which makes it unavailable. Probing first would delay the first paint.
+    const [status, setStatus] = useState<Status>("loading");
 
     useEffect(() => {
         const layer = layerRef.current;
         const glow = glowRef.current;
         const frame = frameRef.current;
         const hero = heroRef.current;
-        if (!webGl || !layer || !glow || !frame || !hero) return;
+        if (!layer || !glow || !frame || !hero) return;
 
         let cancelled = false;
         const compact = window.matchMedia(COMPACT);
@@ -90,7 +89,7 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
             sceneRef.current?.dispose();
             sceneRef.current = null;
         };
-    }, [webGl, heroRef, finaleRef]);
+    }, [heroRef, finaleRef]);
 
     return (
         <section className="robot-showcase" aria-label="Robots running Lucy">

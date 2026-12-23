@@ -6,12 +6,7 @@
 }
 
 .home__features-header {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    min-height: calc(100svh - var(--header-height));
-    padding: 4rem 0;
+    padding: clamp(6rem, 20svh, 12rem) 0 clamp(2.5rem, 9svh, 5rem);
 }
 
 .home__features-title {
@@ -126,10 +121,6 @@
 }
 
 @media (max-height: 539px) {
-    .home__features-header {
-        min-height: 0;
-    }
-
     .home__feature {
         grid-template-rows: auto auto;
 

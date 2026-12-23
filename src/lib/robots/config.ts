@@ -5,7 +5,8 @@ import * as THREE from "three";
 export const BODY_COLOR = "#2B3E50";
 export const MECHANISM_COLOR = "#000000";
 export const INMOOV_COLOR = "#f2f2f2";
-/* InMoov's iris and pupil radii, as a share of its eyeball's radius (the iris is the page's green). */
+/* InMoov's iris, and its iris and pupil radii as a share of its eyeball's radius. */
+export const IRIS_COLOR = "#d4640f";
 export const IRIS_SIZE = 0.45;
 export const PUPIL_SIZE = 0.31;
 /* Glow of an infinity resting on the floor, relative to one in hand (0..1). */
@@ -45,24 +46,27 @@ export const PERCH_DROP = 0.08;
 export const FINALE_ENTRY = { close: 240, settled: 80, panRate: 3 };
 
 /* ---------------- the hero ---------------- */
-/* Gripper position at rest (shared by every plan) and while holding a logo. */
-export const REST = new THREE.Vector3(-0.13, 0.14, 0.06);
+/* The arm at rest, shared by every plan: shoulder pan, shoulder lift, elbow and wrist flex (radians), folded with
+   the gripper hanging near (-0.13, 0.14, 0.06). Solving it at load would delay the arm's first frame. */
+export const REST = [0.1109, -1.7453, 0.8444, 1.658];
+/* Gripper position while holding a logo. */
 export const CARRY = new THREE.Vector3(-0.12, 0.27, 0);
-/* Phones draw the arm bigger: base x as a share of the width, and the rest and carry positions there. */
+/* Phones draw the arm bigger: base x as a share of the width, and the rest pose and carry position there. */
 export const PHONE_BASE = 0.66;
-export const REST_COMPACT = new THREE.Vector3(-0.08, 0.17, 0.06);
+export const REST_COMPACT = [-0.227, -1.7453, 0.6574, 1.658];
 export const CARRY_COMPACT = new THREE.Vector3(-0.04, 0.3, 0);
 /* Wide screens: the arm stands in the hero's right two thirds. Its base's x as a share of the width,
    its shoulder-to-logo height (m) drawn as this share of the screen under the header, and its max share of the width. */
 export const ARM_BASE_X = 0.74;
 export const LOGO_HEIGHT = 0.27;
-export const ARM_HEIGHT_SHARE = 0.7;
+export const ARM_HEIGHT_SHARE = 0.616;
 export const ARM_MAX_WIDTH_SHARE = 0.5;
 /* Wide screen hero pick: extra wrist roll, and jaws opened wider or closed tighter than measured (negative for less). */
 export const HERO_ROLL = 0.2;
 export const HERO_GRIPPER = { open: 0, closed: 0 };
-/* Phones: header logo distances from the shoulder to try, longest first since a longer reach draws the arm smaller. */
-export const HEADER_REACHES = [0.435, 0.42, 0.4, 0.38, 0.37, 0.35, 0.33, 0.31];
+/* Phones: how far the header logo is from the shoulder (m), which sets how big the arm is drawn (farther is smaller).
+   About the longest it can reach; out of reach, the logo flies to it. */
+export const HEADER_DISTANCE = 0.483;
 /* Logo out of reach: stretch distances searched from the shoulder, then how long it shakes and flies to the gripper. */
 export const CATCH_RANGE = { min: 0.22, max: 0.55, steps: 5 };
 export const SHAKE_TIME = 0.9;
@@ -83,6 +87,36 @@ export const LOOK_SPEED = 4;
 export const LOOK_OFFSET = { pan: -0.7, wrist: -0.2, roll: -1.3 };
 /* Offsets used instead while holding, blended in as it lifts. */
 export const HOLD_OFFSET = { pan: -0.7, wrist: 0.6, roll: 0 };
+
+/* Moved by hand (scene/grab.ts). `slop` is how far (px) the mouse goes before a press is a drag, `follow`
+   how fast the arm follows it (see damp), `floor` the lowest the hand can go. */
+export const GRAB = {
+    joints: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"],
+    slop: 5, follow: 14, floor: 0.02,
+    // How far (m) its joints stay from the floor, the box's edges and, for its hand, its own base.
+    clear: { floor: 0.015, edge: 0.04, base: 0.045 },
+    // Let go, it swings on with its speed (rad/s, up to `maxSpeed`), pulled back by a spring that goes from `loose`
+    // to `firm` (rad/s) over `time` seconds. `friction` below 1 lets it overshoot.
+    swing: { loose: 2.2, firm: 6, time: 0.6, friction: 0.95 },
+    maxSpeed: 5, // of a joint, rad/s
+    posture: 2.5, // how fast it goes back to its own shape while held, so it isn't limp
+    // The solver, per frame: metres per step at most, and damping against jitter at full stretch.
+    iterations: 8, step: 0.04, damping: 0.03,
+};
+
+/* The box's infinity thrown by hand (scene/toss.ts). Gravity is lighter than ours, so its flight can be seen. */
+export const TOSS = {
+    gravity: 4, bounce: 0.55, friction: 0.35, softly: 0.12, // hits slower than `softly` (m/s) don't bounce
+    inertia: 0.14, // times its width squared
+    // In hand. `give` is how much the hand yields when the infinity runs into something, rather than it turning.
+    follow: 22, swingDrag: 3, maxPull: 25, give: 0.3,
+    maxSpeed: 3, maxSpin: 25, launchSpin: 4,
+    // Shaken faster than this (m/s) as the arm is let go, it flies out of the jaws.
+    escape: 0.35,
+    armRadius: 0.028, armPush: 0.005, // the arm pushes it out this far (m) per step at most
+    // Seconds still before it slides back (at `back`, see damp), or in play at most.
+    rest: 0.3, longest: 1.8, back: 7,
+};
 
 /* ---------------- the companion ---------------- */
 /* A joint offset (radians) eased in and out over [at, at + time] seconds, holding for the middle `hold` share,
@@ -134,12 +168,6 @@ export const COMPANION: { greeting: Gesture; gestures: Record<string, Gesture>; 
             { joint: "wrist_roll", at: 1.8, time: 0.45, depth: 0.4, cycles: 1 },
             { joint: "jaws", at: 2.2, time: 0.35, depth: 1 },
         ] },
-        // Waves at the other clients.
-        "multi-client": { moves: [
-            { joint: "shoulder_lift", at: 0.2, time: 2.4, depth: -0.4, hold: 0.6 },
-            { joint: "elbow_flex", at: 0.2, time: 2.4, depth: -0.6, hold: 0.6 },
-            { joint: "wrist_flex", at: 0.7, time: 1.5, depth: 0.45, cycles: 3 },
-        ] },
         // The easter egg (KNOCK): turns square to the visitor, raises its jaws to the glass and knocks, from
         // inside the screen: knock, knock... then winds up and bangs.
         knock: {
@@ -165,6 +193,18 @@ export const COMPANION: { greeting: Gesture; gestures: Record<string, Gesture>; 
                 { joint: "wrist_flex", at: 2.98, time: 0.24, depth: 0.5 },
             ],
         },
+        // Still alone after the knock: sways to a slow beat, claps its jaws, then takes a bow.
+        dance: { moves: [
+            { joint: "shoulder_pan", at: 0, time: 9, depth: 0.28, cycles: 2 },
+            { joint: "wrist_roll", at: 0.4, time: 9, depth: 0.45, cycles: 2 },
+            { joint: "shoulder_lift", at: 0, time: 9, depth: 0.1, cycles: 4 },
+            { joint: "elbow_flex", at: 0.25, time: 9, depth: 0.14, cycles: 4 },
+            { joint: "wrist_flex", at: 0.5, time: 9, depth: 0.2, cycles: 4 },
+            { joint: "jaws", at: 4.2, time: 0.6, depth: -0.4 },
+            { joint: "jaws", at: 4.9, time: 0.6, depth: -0.4 },
+            { joint: "shoulder_lift", at: 9.3, time: 2.4, depth: 0.15, hold: 0.3 },
+            { joint: "wrist_flex", at: 9.4, time: 2.3, depth: 0.4, hold: 0.3 },
+        ] },
         // Reaches out, jaws open, as if to plug into something.
         "open-portable": { moves: [
             { joint: "shoulder_lift", at: 0.2, time: 1.8, depth: 0.45, hold: 0.4 },
@@ -196,11 +236,12 @@ export const WAVE = {
 
 /* ---------------- timing and input ---------------- */
 /* Rise into view on load. */
-export const RISE_TIME = 1.3;
+export const RISE_TIME = 0.8;
 /* After a click, how long in ms a robot keeps facing the camera once its animation ends. */
 export const ATTENTION_TIME = 2500;
 export const ARM_ATTENTION_TIME = 800; // the arm returns to the cursor sooner
-/* The easter egg: after `idle` ms with no sign of the visitor, the arm knocks on the screen (COMPANION knock). */
+/* The easter egg: after `idle` ms with no sign of the visitor, the arm knocks on the screen, then dances until
+   they are back (COMPANION knock and dance). */
 /* Turning to the visitor, it stops `aside` radians short of square to the screen, so its shape still reads. */
 export const KNOCK = { idle: 20_000, aside: 0.35 };
 /* Click slop in px, so a click between thin parts still counts. */

@@ -1,5 +1,6 @@
 /* The visitor's clicks and hovers on the robots, the logos and the hero's title. */
 import { listen } from "../../listen.ts";
+import { GRAB } from "../config.ts";
 import type { RobotName } from "../robotPageScene.ts";
 import type { createHero } from "./hero.ts";
 import type { Plans } from "./plans.ts";
@@ -15,6 +16,8 @@ type InputScene = {
     plans: Plans;
     pointer: ReturnType<typeof createPointer>;
     inHero: () => boolean;
+    /* The arm or the box's logo moved by hand: takes it at a screen point if it can, then follows the mouse. */
+    hand: { take(x: number, y: number): boolean; drag(x: number, y: number): void; release(): void };
     activate: (robot: RobotName) => void;
     wake: () => void;
 };
@@ -57,6 +60,34 @@ export function listenToInput(s: InputScene) {
         s.activate("so101");
     };
 
+    // A press is a click until the mouse moves, then a drag, which doesn't click.
+    let pressed: { x: number; y: number } | null = null;
+    let dragging = false;
+    const letGo = () => {
+        pressed = null;
+        s.hand.release();
+        document.documentElement.classList.remove("robot-grabbed");
+    };
+    const onDown = (event: PointerEvent) => {
+        dragging = false;
+        if (event.pointerType !== "mouse" || event.button !== 0 || (event.target as Element | null)?.closest(INTERACTIVE)) return;
+        if (s.hand.take(event.clientX, event.clientY)) pressed = { x: event.clientX, y: event.clientY };
+    };
+    const onDrag = (event: PointerEvent) => {
+        if (!pressed) return;
+        if (!(event.buttons & 1)) return letGo();
+        if (!dragging && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < GRAB.slop) return;
+        dragging = true;
+        document.documentElement.classList.add("robot-grabbed");
+        s.hand.drag(event.clientX, event.clientY);
+    };
+    const onDragged = (event: MouseEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        event.preventDefault();
+        event.stopPropagation();
+    };
+
     const unlisten = [
         listen(window, "click", onClick),
         ...(page.heroLogo ? [listen(page.heroLogo, "click", onLogoClick("hero"))] : []),
@@ -69,6 +100,15 @@ export function listenToInput(s: InputScene) {
         ...(s.reduceMotion ? [] : [
             listen(window, "pointermove", pointer.onMove, { passive: true }),
             listen(document, "pointerout", pointer.onOut),
+            listen(window, "pointerdown", onDown),
+            listen(window, "pointermove", onDrag, { passive: true }),
+            listen(window, "pointerup", letGo),
+            listen(window, "pointercancel", letGo),
+            listen(window, "blur", letGo),
+            listen(window, "click", onDragged, { capture: true }),
+            listen(document, "selectstart", (event) => {
+                if (pressed) event.preventDefault();
+            }),
         ]),
     ];
     for (const element of heroText) element.classList.add("robot-takeable");
@@ -77,6 +117,6 @@ export function listenToInput(s: InputScene) {
         for (const stop of unlisten) stop();
         for (const element of heroText) element.classList.remove("robot-takeable");
         page.heroLogo?.classList.remove("robot-invite");
-        document.documentElement.classList.remove("robot-hover");
+        document.documentElement.classList.remove("robot-hover", "robot-hover-arm", "robot-grabbed");
     };
 }

@@ -68,6 +68,7 @@ export function createTestHook(s: TestedScene) {
                 box: boxPick.state,
                 waving: inmoov?.wave.waving ?? false,
                 armPan: s.so101.joints.shoulder_pan.angle,
+                armPose: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"].map((name) => s.so101.joints[name].angle),
                 armLook: live.lastDriver ? live.lastDriver.looking : null,
                 headYaw: inmoov?.robot.joints["i01.head.rothead_link_joint"].angle ?? null,
                 so101: screenRect(s.arm),

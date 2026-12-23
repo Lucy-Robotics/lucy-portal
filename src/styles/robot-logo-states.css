@@ -35,6 +35,16 @@ html.robot-hover * {
     cursor: pointer !important;
 }
 
+html.robot-hover-arm,
+html.robot-hover-arm * {
+    cursor: grab !important;
+}
+
+html.robot-grabbed,
+html.robot-grabbed * {
+    cursor: grabbing !important;
+}
+
 .logo__mark.robot-target {
     cursor: pointer;
 }
