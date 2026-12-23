@@ -36,16 +36,6 @@ export default function HomeQuickstart() {
 
             <div data-reveal>
                 <p className="home__quickstart-note">
-                    Lucy opens at{" "}
-                    <a
-                        href="http://localhost:4004"
-                        className="home__highlight"
-                    >
-                        http://localhost:4004
-                    </a>
-                    .
-                </p>
-                <p className="home__quickstart-note">
                     Only{" "}
                     <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer" className="home__highlight">
                         Git

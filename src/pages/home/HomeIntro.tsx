@@ -24,7 +24,7 @@ export default function HomeIntro({ ref }: { ref: Ref<HTMLElement> }) {
             </h2>
             <p className="home__description" data-reveal>
                 Control the SO-101 arm from LeRobot, or your own robot, the
-                same way on real hardware and in simulation. See, move and
+                same way on hardware and in simulation. See, move and
                 calibrate it from a web control panel, then build anything you
                 want on top with addons.
             </p>
