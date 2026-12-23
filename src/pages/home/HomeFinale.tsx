@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 
+import { EXTERNAL_LINKS } from "../../constants/Links.ts";
 import "../../styles/home/chapter.css";
 import "../../styles/home/finale.css";
 
@@ -16,9 +17,13 @@ export default function HomeFinale({ ref }: { ref: Ref<HTMLElement> }) {
                     <span className="text-highlight">every robot</span>.
                 </h2>
                 <p className="home__description" data-reveal>
-                    Arms, mobile bases, full humanoids: Lucy speaks to them all the same way.
-                    Here&apos;s InMoov, the open-source 3D-printed humanoid by Gael Langevin,
-                    running on Lucy. Go on, say hi.
+                    Arms, mobile bases or your own robot: Lucy speaks to them all the same way.
+                    Here&apos;s InMoov, the open-source 3D-printed robot by Gael Langevin,
+                    running on Lucy. Go on, say hi. Soon it will answer, with{" "}
+                    <a href={EXTERNAL_LINKS.HURI} target="_blank" rel="noopener noreferrer" className="home__highlight">
+                        HuRI
+                    </a>
+                    .
                 </p>
             </div>
 

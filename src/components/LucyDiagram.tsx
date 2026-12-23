@@ -48,7 +48,7 @@ const NODE_TEXT: Record<NodeId, CaptionText> = {
     },
     robot: {
         title: "Real robot",
-        description: "The SO-101 arm, the InMoov humanoid, or a robot you add yourself.",
+        description: "The SO-101 arm, InMoov, or a robot you add yourself.",
     },
 };
 

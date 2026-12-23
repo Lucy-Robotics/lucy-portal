@@ -23,9 +23,10 @@ export default function HomeIntro({ ref }: { ref: Ref<HTMLElement> }) {
                 <span className="text-highlight">ROS&nbsp;2</span>.
             </h2>
             <p className="home__description" data-reveal>
-                Lucy works the same on real hardware and in simulation. See,
-                move and calibrate your robot from a web control panel, then
-                build anything you want on top with addons.
+                Control the SO-101 arm from LeRobot, or your own robot, the
+                same way on real hardware and in simulation. See, move and
+                calibrate it from a web control panel, then build anything you
+                want on top with addons.
             </p>
 
             <ul className="home__points">
