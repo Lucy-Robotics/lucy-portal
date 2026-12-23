@@ -32,7 +32,7 @@ export const FEATURES: { slug: string; icon: Icon; title: string; description: s
         icon: HiOutlineCube,
         title: "See it live",
         description:
-            "A 3D twin in your browser mirrors every move of the real robot.",
+            "A 3D twin in your browser mirrors every move of the real robot. Everyone can watch, only one drives.",
     },
     {
         slug: "poses",
