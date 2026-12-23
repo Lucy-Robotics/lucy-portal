@@ -54,9 +54,9 @@ export function createAttention(s: AttentionScene) {
             } else if (hovered !== "so101") pick.setLook(s.pointer.lookFrom(s.shoulder));
             // While waving and a little after, InMoov looks the visitor in the eyes.
             const humanoid = s.inmoov();
-            if (humanoid?.wave.waving) inmoov = time + ATTENTION_TIME;
-            if (humanoid && time < inmoov) humanoid.wave.setLook(humanoid.lookAt(s.camera));
-            else if (humanoid && hovered !== "inmoov") humanoid.wave.setLook(s.pointer.lookFrom(humanoid.head));
+            if (humanoid?.greeting) inmoov = time + ATTENTION_TIME;
+            if (humanoid && time < inmoov) humanoid.setLook(humanoid.lookAt(s.camera));
+            else if (humanoid && hovered !== "inmoov") humanoid.setLook(s.pointer.lookFrom(humanoid.head));
         },
     };
 }

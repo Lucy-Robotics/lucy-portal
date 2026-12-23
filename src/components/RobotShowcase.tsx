@@ -58,6 +58,7 @@ export default function RobotShowcase({ heroRef, finaleRef }: RobotShowcaseProps
                     header: document.querySelector<HTMLElement>(".header"),
                     frame,
                     perches: [...document.querySelectorAll<HTMLElement>("[data-robot-perch]")],
+                    strip: document.querySelector<HTMLElement>("[data-robot-strip]"),
                     finale: finaleRef.current,
                     glow,
                     hint: hintRef.current,

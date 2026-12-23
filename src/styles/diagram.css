@@ -82,8 +82,24 @@
     stroke: var(--color-text-pri);
 }
 
+.diagram__svg--narrow {
+    display: none;
+}
+
 @media (max-width: 600px) {
-    .diagram__svg {
+    .diagram__svg--wide {
         display: none;
+    }
+
+    .diagram__svg--narrow {
+        display: block;
+    }
+
+    .diagram__svg--narrow .diagram__column {
+        font-size: 11px;
+    }
+
+    .diagram__svg--narrow .diagram__node text {
+        font-size: 14px;
     }
 }

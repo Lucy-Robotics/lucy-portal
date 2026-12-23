@@ -85,6 +85,10 @@
     line-height: 1.6;
 }
 
+.home__features-strip {
+    display: none;
+}
+
 .home__feature-perch {
     grid-area: perch;
 
@@ -104,13 +108,39 @@
         display: none;
     }
 
+    /* The features go out of sight behind the arm. */
+    .home__feature-body {
+        z-index: auto;
+    }
+
     .home__feature {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "body" "media";
+        grid-template-rows: auto auto;
+
+        /* As tall as its content: the arm stands in the strip above. */
+        height: auto;
+        padding: clamp(2rem, 5svh, 3.5rem) 0;
     }
 
     .home__feature-text {
         font-size: clamp(0.875rem, 2.2svh, 1.0625rem);
+    }
+}
+
+@media (max-width: 959px) and (min-height: 540px) {
+    html:has(.robot-showcase__frame[data-live]) .home__features-strip {
+        display: block;
+
+        position: sticky;
+        top: var(--header-height);
+        z-index: 10;
+
+        height: clamp(8.5rem, 25svh, 17rem);
+
+        background: linear-gradient(var(--color-bg-page) 88%, transparent);
+
+        pointer-events: none;
     }
 }
 

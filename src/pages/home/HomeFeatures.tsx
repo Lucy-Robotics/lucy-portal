@@ -19,6 +19,9 @@ export default function HomeFeatures() {
                 </h2>
             </header>
 
+            {/* Phones: the arm stands here, under the header, while the features scroll behind it. */}
+            <div className="home__features-strip" data-robot-strip aria-hidden="true" />
+
             {FEATURES.map((feature, i) => (
                 <HomeFeature key={feature.slug} index={i} {...feature} />
             ))}

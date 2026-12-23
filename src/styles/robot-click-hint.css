@@ -93,12 +93,13 @@
     50% { border-right-color: transparent; }
 }
 
-/* Phones: in the empty bottom left corner, on two lines, pointing right at the arm. */
+/* Phones: on two lines at the left of the arm's base, pointing at it. The base is centred at 66vw (PHONE_BASE)
+   and grows with the screen's height. */
 @media (max-width: 959px) {
     .robot-click-hint {
         --length: 5;
 
-        inset: auto auto 14svh 1rem;
+        inset: auto auto 10svh max(1rem, calc(66vw - 16svh - 5.9rem));
 
         flex-direction: row;
 

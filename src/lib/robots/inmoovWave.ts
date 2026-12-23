@@ -1,9 +1,9 @@
 /* InMoov (Lucy URDF, meshes by Gael Langevin, CC BY-NC 4.0). */
 import type { URDFRobot } from "urdf-loader";
 
-import { HEAD_LOOK_SPEED, HEAD_TURN, WAVE } from "./config.ts";
+import { HEAD_LOOK_SPEED, HEAD_TURN, RELAXED, WAVE } from "./config.ts";
 import { LookFollow } from "./lookFollow.ts";
-import { clamp, smoothstep } from "./math.ts";
+import { clamp, lerp, smoothstep } from "./math.ts";
 
 const HEAD = {
     yaw: "i01.head.rothead_link_joint",
@@ -19,13 +19,32 @@ const ARM = {
     wrist: "right_wrist_z_link_joint", // turns the forearm, palm toward the viewer
 };
 
+/* Not the ones spreading the fingers sideways (thumb1, ringfinger0, pinky0). */
+const FINGER_JOINT = /^i01\.(left|right)Hand\.(thumb|index|majeure|ring|pinky)(?:finger)?[23]?_link_joint$/i;
+
 export class InMoovWave {
     private readonly robot: URDFRobot;
     private readonly look = new LookFollow(HEAD_LOOK_SPEED);
     private progress = 1; // 0..1 through a wave, 1 = idle
+    private readonly fingers: { name: string; bend: number; waves: boolean }[];
 
     constructor(robot: URDFRobot) {
         this.robot = robot;
+        this.fingers = Object.keys(robot.joints).flatMap((name) => {
+            const [, side, finger] = FINGER_JOINT.exec(name) ?? [];
+            return finger ? [{ name, bend: RELAXED.fingers[finger.toLowerCase() as keyof typeof RELAXED.fingers], waves: side === "right" }] : [];
+        });
+        robot.joints.left_wrist_z_link_joint.setJointValue(RELAXED.wrist.left);
+        this.relax(0);
+    }
+
+    /* Relaxed hands; the one that waves opens and turns its palm to the viewer as it goes `up` (0..1). */
+    private relax(up: number) {
+        const turned = smoothstep(up, 0, WAVE.palmRollBy);
+        this.robot.joints[ARM.wrist].setJointValue(lerp(RELAXED.wrist.right, WAVE.palmRoll, turned));
+        for (const { name, bend, waves } of this.fingers) {
+            this.robot.joints[name].setJointValue(waves ? bend * (1 - (1 - RELAXED.waving) * up) : bend);
+        }
     }
 
     get waving() {
@@ -34,6 +53,11 @@ export class InMoovWave {
 
     wave() {
         if (this.progress >= 1) this.progress = 0;
+    }
+
+    /* Leaves the arms where they are. */
+    cut() {
+        this.progress = 1;
     }
 
     /* Cursor direction in [-1, 1], or null to look straight ahead. */
@@ -61,7 +85,7 @@ export class InMoovWave {
             set(ARM.y, WAVE.raise.side * up);
             set(ARM.elbow, WAVE.raise.elbow * up);
             set(ARM.z, (WAVE.swing.center + WAVE.swing.amplitude * swing) * up);
-            set(ARM.wrist, WAVE.palmRoll * smoothstep(up, 0, WAVE.palmRollBy));
+            this.relax(up);
             set(HEAD.jaw, w > 0.2 && w < 0.45 ? 0.18 * Math.abs(Math.sin(w * 60)) : 0);
         }
 

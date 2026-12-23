@@ -87,6 +87,10 @@ a.home__highlight:hover {
     .home__steps {
         text-align: left;
     }
+
+    .home__step-command {
+        white-space: pre-wrap;
+    }
 }
 
 @media (max-width: 560px) {

@@ -100,6 +100,27 @@
 }
 
 @media (max-width: 959px) {
+    /* Alone on the screen, and more spread out on a tall one. */
+    .home__intro {
+        --space: clamp(2.5rem, 5.5svh, 5rem);
+
+        min-height: calc(100svh - var(--header-height));
+    }
+
+    .home__intro .home__description {
+        margin-top: clamp(1.75rem, 3.5svh, 3rem);
+    }
+
+    .home__points {
+        gap: clamp(1.5rem, 3svh, 2.75rem);
+    }
+
+    .home__points,
+    .home__discord,
+    .home__stack {
+        margin-top: var(--space);
+    }
+
     .home__stack-list {
         justify-content: center;
     }

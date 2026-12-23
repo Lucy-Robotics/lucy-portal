@@ -66,7 +66,7 @@ export function createTestHook(s: TestedScene) {
                     pick: plan.pick.state,
                 }])),
                 box: boxPick.state,
-                waving: inmoov?.wave.waving ?? false,
+                waving: inmoov?.greeting ?? false,
                 armPan: s.so101.joints.shoulder_pan.angle,
                 armPose: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"].map((name) => s.so101.joints[name].angle),
                 armLook: live.lastDriver ? live.lastDriver.looking : null,

@@ -59,6 +59,8 @@ type Page = {
     /* Wide screens: where the arm stands at each feature's picture, in page order. Their
        data-robot-gesture names what it does there (config.ts, COMPANION.gestures). */
     perches: HTMLElement[];
+    /* Phones: the strip under the header where it stands instead, the features scrolling behind it. */
+    strip: HTMLElement | null;
     /* InMoov's frame at the end of the page. */
     finale: HTMLElement | null;
     header: HTMLElement | null;
@@ -68,7 +70,7 @@ type Page = {
 };
 
 type Options = {
-    /* Phone layout. The header's logo is the target, and the arm skips the perches. */
+    /* Phone layout. The header's logo is the target, and the arm stands in the strip rather than at the perches. */
     compact: () => boolean;
 };
 
@@ -317,7 +319,7 @@ export async function createRobotPageScene(
         const grabbed = hand.moveArm(dt);
         armEasing.step(dt);
         const tossing = hand.moveLogo(dt);
-        const waving = inmoov?.wave.update(dt, { instant: reduceMotion }) ?? false;
+        const waving = inmoov?.update(dt) ?? false;
         return picking || (caught?.moving ?? false) || waving || greeting || appearing || grabbed || tossing;
     };
 
@@ -366,7 +368,7 @@ export async function createRobotPageScene(
         if (robot === "so101" && inHero() && !plans.ready) {
             plans.defer(() => activate(robot));
         } else if (robot === "inmoov") {
-            inmoov?.wave.wave();
+            inmoov?.greet();
         } else if (stations.perch !== null) {
             stations.greetAgain();
         } else if (landed()) {
@@ -377,6 +379,11 @@ export async function createRobotPageScene(
         } else if (inHero()) {
             hero.takeOrGiveBack();
         }
+        wake();
+    };
+
+    const pressInMoov = (touch: boolean) => {
+        inmoov?.press(touch);
         wake();
     };
 
@@ -402,7 +409,7 @@ export async function createRobotPageScene(
     });
 
     const showInMoov = async () => {
-        const loaded = await loadInMoov(materials);
+        const loaded = await loadInMoov(materials, reduceMotion);
         if (disposed) return;
         inmoov = loaded;
         const { humanoid } = loaded;
@@ -429,7 +436,7 @@ export async function createRobotPageScene(
         listen(window, "scroll", wake, { passive: true }),
         listen(window, "resize", relayout.schedule),
         listen(document, "visibilitychange", wake),
-        listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, hand, activate, wake }),
+        listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, hand, activate, pressInMoov, wake }),
         ...(reduceMotion ? [] : [watchForIdle({
             canPlay,
             knock,

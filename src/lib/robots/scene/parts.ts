@@ -97,9 +97,9 @@ export function createGround(radius: number, accent: string) {
     return ground;
 }
 
-/* The box's floor, like the control panel's 3D view. The fog fades it out. */
-export function createGrid(color: string) {
-    const grid = new THREE.GridHelper(2, 20, color, color);
+/* A box's floor, like the control panel's 3D view, with cells `cell` metres wide. The fog fades it out. */
+export function createGrid(color: string, cell: number) {
+    const grid = new THREE.GridHelper(20 * cell, 20, color, color);
     grid.material.transparent = true;
     grid.material.depthWrite = false;
     grid.renderOrder = -1;

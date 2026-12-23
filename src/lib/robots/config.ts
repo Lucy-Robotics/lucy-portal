@@ -222,6 +222,13 @@ export const COMPANION: { greeting: Gesture; gestures: Record<string, Gesture>; 
 /* Head turn at the screen edges, and follow speed. */
 export const HEAD_TURN = { yaw: 0.32, pitch: 0.12, roll: 0.06 };
 export const HEAD_LOOK_SPEED = 2.5;
+/* Arms down, palms towards the thighs (each wrist's turn) and fingers a little bent (each joint), in radians.
+   The hand that waves keeps the share `waving` of the bend. */
+export const RELAXED = {
+    wrist: { left: -1.2, right: 1.2 },
+    fingers: { thumb: 0.12, index: 0.16, majeure: 0.2, ring: 0.24, pinky: 0.27 },
+    waving: 0.35,
+};
 /* The wave (radians unless noted). */
 export const WAVE = {
     // The raised right arm: forward, sideways, and the elbow's bend.
@@ -232,6 +239,16 @@ export const WAVE = {
     // The hand's swing side to side: its centre, amplitude and number of waves.
     swing: { center: -0.3, amplitude: 0.25, count: 3 },
     time: 3.4, // seconds
+};
+
+/* InMoov's easter egg (sixSeven.ts): this many `presses` `within` so many ms set it off (a finger is slower than a
+   mouse), then it lasts as long as there are `keep` per second. It beats `tempo` times per press, up to `fastest`
+   per second. Angles in radians. */
+export const SIX_SEVEN = {
+    presses: { mouse: 20, touch: 5 }, within: 3000,
+    elbow: { base: 1.1, bob: 0.42 }, shoulder: { base: 0.2, bob: 0.22 }, side: 0.22, sway: 0.1,
+    keep: 4, tempo: 0.4, fastest: 6,
+    blend: 0.4, // seconds in and out
 };
 
 /* ---------------- timing and input ---------------- */

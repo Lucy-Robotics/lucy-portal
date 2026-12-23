@@ -285,6 +285,27 @@ test("the arm greets each feature it stands by", async ({ page, isMobile }) => {
     expect(s.view, "still the arm's shot").toBe(0);
 });
 
+test("on phones, the arm stands under the header while the features scroll behind it", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "wide screens stand it beside the features");
+    await open(page);
+    const strip = page.locator("[data-robot-strip]");
+    for (const index of [0, 3, 6]) {
+        await page.locator("article.home__feature").nth(index).evaluate((feature) => {
+            const header = document.querySelector(".header")!.getBoundingClientRect().bottom;
+            const { height } = document.querySelector("[data-robot-strip]")!.getBoundingClientRect();
+            window.scrollBy(0, feature.getBoundingClientRect().top - header - height);
+        });
+        await expect.poll(async () => (await state(page)).perch).toBe(index);
+        await expect.poll(async () => (await state(page)).greeting).toBe(true);
+        const s = await state(page);
+        const header = (await page.locator(".header").boundingBox())!;
+        const box = (await strip.boundingBox())!;
+        expect(s.drawn).toBe(true);
+        expect(Math.abs(box.y - header.y - header.height), "stuck under the header").toBeLessThan(2);
+        expect(Math.abs(s.drawRect.top - box.y), "the arm is in it").toBeLessThan(2);
+    }
+});
+
 test("the arm stays put from one feature to the next", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones keep the arm in its box");
     await open(page);

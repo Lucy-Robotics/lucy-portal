@@ -48,7 +48,7 @@ const turn = new THREE.Quaternion();
 
 export function createView(s: ViewScene) {
     const { page, camera, boxPick } = s;
-    const { scene, ground, grid, boxInfinity, boxPayload, heroPayload } = s.world;
+    const { scene, ground, grid, inmoovGrid, boxInfinity, boxPayload, heroPayload } = s.world;
     const glowRgb = rgbOf(s.accent);
     let drawn = false; // the last frame put something on screen
     let pinned = false; // the box's infinity is placed to stay in the box (pinToBox)
@@ -146,6 +146,9 @@ export function createView(s: ViewScene) {
             // Only in the box, fading in once the visible area has nearly closed on it.
             grid.material.opacity = !track || track.boxed ? smoothstep(enter, 0.85, 1) : 0;
             grid.visible = grid.material.opacity > 0;
+            // InMoov's own, as the camera pans to him.
+            inmoovGrid.material.opacity = track?.clipRect && !track.boxed ? smoothstep(f.view, 0.2, 1) : 0;
+            inmoovGrid.visible = inmoovGrid.material.opacity > 0;
             page.frame.toggleAttribute("data-landed", landed);
 
             const screen: Rect = { left: -1, top: -1, width: viewWidth() + 2, height: height + 2 };
@@ -169,10 +172,14 @@ export function createView(s: ViewScene) {
                 drawn = false;
                 return drawRect; // scrolled out of sight, nothing to draw
             }
-            // Phones: pinned to the page, so they scroll with the box.
+            // Phones: pinned to the page, so they scroll with the box, but for the arm standing over the features.
             // shortcut: drawing at the very end of the page would lengthen it.
-            const top = f.compact ? `${window.scrollY}px` : "";
-            for (const layer of layers) layer.style.top = top;
+            const fixed = f.compact && track?.fixed;
+            const top = f.compact && !fixed ? `${window.scrollY}px` : "";
+            for (const layer of layers) {
+                layer.style.position = fixed ? "fixed" : "";
+                layer.style.top = top;
+            }
 
             // Measured before the camera gets its view offset for drawing.
             scene.updateMatrixWorld();

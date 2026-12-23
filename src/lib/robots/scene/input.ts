@@ -19,6 +19,8 @@ type InputScene = {
     /* The arm or the box's logo moved by hand: takes it at a screen point if it can, then follows the mouse. */
     hand: { take(x: number, y: number): boolean; drag(x: number, y: number): void; release(): void };
     activate: (robot: RobotName) => void;
+    /* InMoov pressed: counted for his easter egg, where a second finger makes no click. */
+    pressInMoov: (touch: boolean) => void;
     wake: () => void;
 };
 
@@ -32,6 +34,11 @@ export function listenToInput(s: InputScene) {
         if (window.getSelection()?.toString()) return;
         const robot = pointer.hitTest(event.clientX, event.clientY);
         if (robot) s.activate(robot);
+    };
+
+    /* Clicking fast would select the text around, and a selection stops the clicks. */
+    const onMouseDown = (event: MouseEvent) => {
+        if (event.detail > 1 && !(event.target as Element | null)?.closest(INTERACTIVE) && pointer.hitTest(event.clientX, event.clientY)) event.preventDefault();
     };
 
     const onLogoClick = (target: "hero" | "header") => (event: MouseEvent) => {
@@ -70,6 +77,7 @@ export function listenToInput(s: InputScene) {
     };
     const onDown = (event: PointerEvent) => {
         dragging = false;
+        if (pointer.hitTest(event.clientX, event.clientY) === "inmoov") s.pressInMoov(event.pointerType === "touch");
         if (event.pointerType !== "mouse" || event.button !== 0 || (event.target as Element | null)?.closest(INTERACTIVE)) return;
         if (s.hand.take(event.clientX, event.clientY)) pressed = { x: event.clientX, y: event.clientY };
     };
@@ -90,6 +98,7 @@ export function listenToInput(s: InputScene) {
 
     const unlisten = [
         listen(window, "click", onClick),
+        listen(window, "mousedown", onMouseDown),
         ...(page.heroLogo ? [listen(page.heroLogo, "click", onLogoClick("hero"))] : []),
         ...(page.headerLogo ? [listen(page.headerLogo, "click", onLogoClick("header"), { capture: true })] : []),
         ...heroText.flatMap((element) => [
