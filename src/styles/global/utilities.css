@@ -1,0 +1,13 @@
+/* Utility classes. */
+
+.text-highlight {
+    color: var(--color-highlight);
+}
+
+.text-alert {
+    color: var(--color-alert);
+}
+
+.border {
+    border: var(--border-width) solid var(--color-border);
+}

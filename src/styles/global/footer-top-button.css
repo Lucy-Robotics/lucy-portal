@@ -1,0 +1,36 @@
+/* The footer's "back to top" button. */
+
+.footer__top-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    padding: 0;
+
+    border: none;
+    background: none;
+    color: var(--color-text-sec);
+
+    font: inherit;
+    font-size: 0.8rem;
+
+    cursor: pointer;
+}
+
+.footer__top-button:hover:not(:disabled) {
+    background: none;
+    color: var(--color-highlight);
+}
+
+.footer__top-button svg {
+    transition: translate 0.15s ease;
+}
+
+.footer__top-button:hover svg {
+    translate: 0 -2px;
+}
+
+.footer__top-button:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+}

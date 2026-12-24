@@ -1,0 +1,54 @@
+/* The home page's grid: hero across, then the robots' stage beside the chapters. */
+
+.home {
+    --home-columns: minmax(0, 54fr) minmax(0, 46fr);
+    --home-gap: clamp(2rem, 4vw, 4rem);
+
+    flex: 1;
+}
+
+/* DOM order is hero, stage, main so that narrow screens stack the box right after the hero. */
+.home__layout {
+    display: grid;
+    grid-template-columns: var(--home-columns);
+    column-gap: var(--home-gap);
+
+    width: var(--page-width);
+    margin: 0 auto;
+}
+
+/* The height the box settles at; invisible and click-through over the hero until the arm lands. */
+.home__stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+
+    position: sticky;
+    top: var(--header-height);
+
+    display: flex;
+    height: calc(100svh - var(--header-height));
+    padding: 1.5rem 0;
+}
+
+.home__stage > .robot-showcase {
+    flex: 1;
+}
+
+.home__main {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+@media (max-width: 959px) {
+    .home__layout {
+        display: block;
+    }
+
+    .home__stage {
+        position: static;
+
+        height: auto;
+        padding: 0 0 3rem;
+    }
+}

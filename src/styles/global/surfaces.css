@@ -1,0 +1,9 @@
+/* Cards, modals and navbars. */
+
+.card,
+.modal,
+.navbar {
+    background: var(--color-bg-comp);
+
+    border: var(--border-width) solid var(--color-border);
+}

@@ -1,5 +1,5 @@
 /*
- * The infinities' glow, matching the page logo's in robot-showcase.css (3px and
+ * The infinities' glow, matching the page logo's in robot-logo-states.css (3px and
  * 9px drop-shadows at 60% and 35% on a ~120px mark), scaled to a mark `size` px wide.
  */
 import * as THREE from "three";

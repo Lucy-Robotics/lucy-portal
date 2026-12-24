@@ -36,7 +36,6 @@ type HeroScene = {
 
 export function createHero(s: HeroScene) {
     const { page, heroPayload, boxPick, camera } = s;
-    const restPose = boxPick.restPose;
     const plans = new Map<HeroTarget, HeroPlan>();
     let target: HeroTarget | null = null; // the plan in use
 
@@ -77,6 +76,7 @@ export function createHero(s: HeroScene) {
         transitionScroll: 0,
         // The box's chamfer in px, read on layout rather than every frame.
         chamferSize: 24,
+        hintAt: { x: 0, y: 0 },
     };
     let layoutMs = 0; // TEST-HOOK: ms to lay out the hero, across frames when in the background
 
@@ -108,17 +108,17 @@ export function createHero(s: HeroScene) {
             camera,
             framing: s.framing,
             shoulder: s.shoulder,
-            restPose,
             resetArm: () => {
                 boxPick.reset();
                 s.arm.updateMatrixWorld(true);
             },
+            previewRest: () => boxPick.previewRest(),
             heroPayload,
             placeHeroPayload,
             onHeroHold: (name, holding) => setLogo(holding ? { at: "hero", logo: name } : ON_PAGE),
         }, withPlans);
-        const { heroRect, landScroll, transitionScroll, chamferSize } = result;
-        layout = { heroRect, landScroll, transitionScroll, chamferSize };
+        const { heroRect, landScroll, transitionScroll, chamferSize, hintAt } = result;
+        layout = { heroRect, landScroll, transitionScroll, chamferSize, hintAt };
         for (const [name, plan] of result.plans ?? []) {
             plans.set(name, plan);
             plan.logo.classList.add("robot-target");

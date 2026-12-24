@@ -5,12 +5,13 @@ import MainLayout from "./layouts/MainLayout";
 import { isAuthConfigured } from "./config/env";
 
 import Home from "./pages/Home";
-import Download from "./pages/Download";
-import Roadmap from "./pages/Roadmap";
-import Blog from "./pages/Blog";
-import Feedback from "./pages/Feedback";
-import FeedbackFormPage from "./pages/FeedbackFormPage";
 
+// Only the home page is in the main bundle: it is the landing page, and the others pull in heavy libraries.
+const Download = lazy(() => import("./pages/Download"));
+const Roadmap = lazy(() => import("./pages/Roadmap"));
+const Blog = lazy(() => import("./pages/Blog"));
+const Feedback = lazy(() => import("./pages/Feedback"));
+const FeedbackFormPage = lazy(() => import("./pages/FeedbackFormPage"));
 const BlogPostDetail = lazy(() => import("./pages/BlogPostDetail"));
 const FeedbackEditor = lazy(() => import("./pages/FeedbackEditor"));
 const FeedbackResults = lazy(() => import("./pages/FeedbackResults"));

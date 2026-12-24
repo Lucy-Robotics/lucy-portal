@@ -41,7 +41,14 @@ const Mermaid: React.FC<{ chart: string }> = ({ chart }) => {
     );
   }
   // mermaid's default securityLevel ('strict') sanitizes the SVG it returns.
-  return <div className="mermaid-diagram" dangerouslySetInnerHTML={{ __html: svg }} />;
+  const width = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]) || 0;
+  return (
+    <div
+      className="mermaid-diagram"
+      style={{ '--diagram-width': `${width}px` } as React.CSSProperties}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
 };
 
 const Markdown: React.FC<{ children: string }> = ({ children }) => (

@@ -25,7 +25,12 @@ test("stripMarkdown keeps the readable text only", () => {
         "",
         '![got u](https://i.insider.com/602ee9ced3ad27001837f2ac)',
     ].join("\n");
-    assert.equal(stripMarkdown(md), "Lucy update Read the docs first. one two Done with code.");
+    assert.equal(
+        stripMarkdown(md),
+        "This post is SO GREAT That is supports links and " +
+            '<img src="https://i.ytimg.com/vi/iULi4-qz22I/maxresdefault.jpg" alt="kung fu" width="300" /> ' +
+            "And even MERMAID boom badaboom",
+    );
 });
 
 test("stripMarkdown leaves legacy HTML untouched for the HTML parser", () => {

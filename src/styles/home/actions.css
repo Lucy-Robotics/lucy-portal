@@ -1,0 +1,28 @@
+.home__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+
+    margin-top: 3rem;
+}
+
+@media (max-width: 959px) {
+    .home__actions {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .home__actions {
+        flex-wrap: nowrap;
+        gap: 0.75rem;
+        width: 100%;
+        margin-top: 1.75rem;
+    }
+
+    .home__actions .header__button {
+        flex: 1;
+        padding-inline: 16px;
+    }
+}

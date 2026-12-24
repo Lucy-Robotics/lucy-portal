@@ -1,0 +1,105 @@
+/* The live diagram's figure and SVG (LucyDiagram.tsx). */
+
+.diagram {
+    --chamfer: 1.5rem;
+    --diagram-soft: color-mix(in srgb, var(--color-highlight) 12%, transparent);
+    --diagram-line: color-mix(in srgb, var(--color-border) 70%, transparent);
+
+    margin: 0;
+    padding: 1.5rem;
+
+    font-family: var(--font-primary);
+}
+
+.diagram__svg {
+    display: block;
+
+    width: 100%;
+    height: auto;
+
+    overflow: visible;
+}
+
+.diagram__column {
+    fill: var(--color-highlight);
+
+    font-size: 14px;
+    letter-spacing: 0.08em;
+}
+
+.diagram__edge {
+    fill: none;
+    stroke: var(--color-border);
+    stroke-width: 1;
+
+    transition: stroke 0.15s ease;
+}
+
+.diagram__edge.is-lit {
+    stroke: var(--color-highlight);
+}
+
+.diagram__node {
+    cursor: pointer;
+    outline: none;
+}
+
+.diagram__node polygon {
+    fill: var(--color-bg-raised);
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.diagram__node text {
+    fill: var(--color-text-pri);
+
+    font-size: 19px;
+}
+
+.diagram__node polygon,
+.diagram__node text {
+    transition: fill 0.15s ease, stroke 0.15s ease;
+}
+
+.diagram__node.is-inner polygon {
+    fill: var(--color-bg-page);
+}
+
+.diagram__node--core.is-lit polygon {
+    stroke: var(--color-highlight);
+}
+
+.diagram__node.is-active polygon {
+    fill: var(--diagram-soft);
+    stroke: var(--color-highlight);
+}
+
+.diagram__node.is-active text {
+    fill: var(--color-highlight);
+}
+
+.diagram__node:focus-visible polygon {
+    stroke: var(--color-text-pri);
+}
+
+.diagram__svg--narrow {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .diagram__svg--wide {
+        display: none;
+    }
+
+    .diagram__svg--narrow {
+        display: block;
+    }
+
+    .diagram__svg--narrow .diagram__column {
+        font-size: 11px;
+    }
+
+    .diagram__svg--narrow .diagram__node text {
+        font-size: 14px;
+    }
+}

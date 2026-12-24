@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { URDFRobot } from "urdf-loader";
 
 import {
-    ARM_INSET, ARM_MAX_WIDTH_SHARE, CARRY, CARRY_COMPACT, CATCH_RANGE, HEADER_REACHES, HERO_GRIPPER, HERO_ROLL,
+    ARM_BASE_X, ARM_HEIGHT_SHARE, ARM_MAX_WIDTH_SHARE, CARRY, CARRY_COMPACT, CATCH_RANGE, HEADER_DISTANCE, HERO_GRIPPER, HERO_ROLL,
     LOGO_HEIGHT, PHONE_BASE, REST, REST_COMPACT, TRANSITION_SHARE,
 } from "../config.ts";
 import type { InfinityShape } from "../lucyInfinity.ts";
@@ -15,7 +15,7 @@ import { forEachOwnMesh } from "../robotModel.ts";
 import { So101PickDemo } from "../so101PickDemo.ts";
 import type { Framing } from "./framing.ts";
 import type { Payload } from "./parts.ts";
-import { rayFrom, toScreen, topRect, viewHeight, viewWidth, type Rect, type TopRect } from "./screen.ts";
+import { partsBounds, rayFrom, toScreen, topRect, viewHeight, viewWidth, type Rect, type TopRect } from "./screen.ts";
 
 export type HeroTarget = "hero" | "header";
 
@@ -42,9 +42,9 @@ type HeroLayoutScene = {
     camera: THREE.PerspectiveCamera;
     framing: Framing;
     shoulder: () => THREE.Vector3;
-    /* The box pick's rest pose, shared by every plan. */
-    restPose: number[];
     resetArm: () => void;
+    /* The arm at rest, looking straight ahead. */
+    previewRest: () => void;
     heroPayload: Payload;
     placeHeroPayload: (position: THREE.Vector3, scale: number, pinch: number) => void;
     onHeroHold: (name: HeroTarget, holding: boolean) => void;
@@ -58,11 +58,13 @@ type HeroLayout = {
     transitionScroll: number;
     // The box's chamfer, in px.
     chamferSize: number;
+    // Top centre of the resting arm on screen, where "Click me!" goes on wide screens.
+    hintAt: { x: number; y: number };
     // Only when asked for (always on phones).
     plans: Map<HeroTarget, HeroPlan> | null;
 };
 
-export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex = 0): Generator<void, HeroLayout> {
+export function* layoutHero(s: HeroLayoutScene, withPlans: boolean): Generator<void, HeroLayout> {
     const { page, compact, camera } = s;
     const width = viewWidth();
     const height = viewHeight();
@@ -72,7 +74,7 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
     const landScroll = hero.bottom + window.scrollY;
     let transitionScroll = TRANSITION_SHARE * hero.height;
     if (!compact) {
-        const frameTop = page.frame.getBoundingClientRect().top;
+        const frameTop = frameTopAtScrollZero(page.frame);
         for (const text of page.hero.querySelectorAll(".home__title, .home__tagline")) {
             const bottom = text.getBoundingClientRect().bottom + window.scrollY;
             transitionScroll = Math.max(transitionScroll, bottom - frameTop + 12);
@@ -96,14 +98,14 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
     let scale = 1500;
     let baseX = width * PHONE_BASE;
     if (heroLogo?.width) {
-        scale = Math.min((height - heroLogo.centerY) / LOGO_HEIGHT, (ARM_MAX_WIDTH_SHARE * width) / 0.12);
-        baseX = width - ARM_INSET * scale;
+        const headerBottom = page.header?.getBoundingClientRect().bottom ?? 0;
+        scale = Math.min((ARM_HEIGHT_SHARE * (height - headerBottom)) / LOGO_HEIGHT, (ARM_MAX_WIDTH_SHARE * width) / 0.12);
+        baseX = width * ARM_BASE_X;
     } else if (headerLogo?.width) {
-        // Phones get an arm just big enough to reach the header logo.
         const shoulderHeight = s.shoulder().y;
         for (let i = 0; i < 8; i++) {
             const dy = height - shoulderHeight * scale - headerLogo.centerY;
-            scale = Math.hypot(baseX - headerLogo.centerX, dy) / HEADER_REACHES[reachIndex];
+            scale = Math.hypot(baseX - headerLogo.centerX, dy) / HEADER_DISTANCE;
         }
     }
     const rectHeight = scale / perPixel;
@@ -128,7 +130,12 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
     });
     const lowest = heroRect.top + ((1 - lowestNdc) / 2) * heroRect.height;
     if (Number.isFinite(lowest)) heroRect.top -= lowest - height;
-    const layout: HeroLayout = { heroRect, landScroll, transitionScroll, chamferSize, plans: null };
+    const aboveRest = (previewRest: () => void) => {
+        previewRest();
+        const { top, left, right } = partsBounds(s.arm, camera, heroRect);
+        return { x: (left + right) / 2, y: top };
+    };
+    const layout: HeroLayout = { heroRect, landScroll, transitionScroll, chamferSize, hintAt: aboveRest(s.previewRest), plans: null };
     if (!withPlans && !compact) return layout;
     yield;
     heroCamera();
@@ -148,6 +155,16 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
         const b = onHero(point.clone().addScaledVector(right, 0.01));
         return 0.01 / Math.hypot(b.x - a.x, b.y - a.y);
     };
+    /* Wide screens: the arm may cross the header (drawn over it) but not the top of the screen. */
+    const staysOnScreen = (pick: So101PickDemo) => {
+        let top = Infinity;
+        for (let t = 0; t <= 1; t += 0.05) {
+            pick.preview(t);
+            top = Math.min(top, partsBounds(s.arm, camera, heroRect).top);
+        }
+        pick.preview(pick.state.progress);
+        return top >= 0;
+    };
     const carryAt = compact ? CARRY_COMPACT : CARRY;
     const carry = new THREE.Vector3(carryAt.x, carryAt.y, from.z);
 
@@ -159,24 +176,24 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
         const pinchAt = compact ? 0 : s.shape.rightEnd;
         const pinch = center.clone().addScaledVector(right, pinchAt * markScale);
         const towards = pinch.clone().sub(from).normalize();
+        // Reaching from above works for the hero's logo, not the header's: there it comes up from below.
+        const fromAbove = !compact && name === "hero";
         // A logo is thin and round-edged, so the gripper needn't be square to it, and reaches much further.
         const common = compact
-            ? { rest: REST_COMPACT.clone(), restLean: DOWN, carry, carryLean: UP, square: false }
-            : { rest: REST.clone(), restLean: DOWN, carry, carryLean: UP, square: false, restPose: s.restPose, rollOffset: HERO_ROLL, gripperOffset: HERO_GRIPPER };
+            ? { rest: REST_COMPACT, carry, carryLean: UP, square: false }
+            : { rest: REST, carry, carryLean: UP, square: false, rollOffset: HERO_ROLL, gripperOffset: HERO_GRIPPER };
 
         s.placeHeroPayload(pinch, markScale, pinchAt);
         const reach = yield* So101PickDemo.create(s.so101, s.arm, {
             object: s.heroPayload.group,
             gripWidth: s.shape.depth * markScale,
-        }, { ...common, grasp: pinch.clone(), lean: compact ? towards : towards.clone().add(DOWN).normalize(), approach: 0.05 },
+        }, { ...common, grasp: pinch.clone(), lean: fromAbove ? towards.clone().add(DOWN).normalize() : towards, approach: 0.05 },
         (holding) => s.onHeroHold(name, holding));
         heroCamera();
-        if (reach.reachable) {
+        if (reach.reachable && (compact || name === "hero" || staysOnScreen(reach))) {
             return { logo, pick: reach, home: { position: pinch, scale: markScale, pinch: pinchAt }, flight: null, phase: "idle", timer: 0 };
         }
         reach.dispose();
-        // Phones try a bigger arm before falling back to catching.
-        if (compact && reachIndex < HEADER_REACHES.length - 1) return null;
 
         // The caught logo must stay fully on screen and clear of the header.
         const margin = 16;
@@ -242,10 +259,23 @@ export function* layoutHero(s: HeroLayoutScene, withPlans: boolean, reachIndex =
         for (const plan of plans.values()) plan.pick.dispose(); // abandoned half way
     }
 
-    // On phones, retry with a bigger arm when the header logo is out of reach.
-    if (compact && !layout.plans.has("header") && reachIndex < HEADER_REACHES.length - 1) {
-        for (const plan of layout.plans.values()) plan.pick.dispose();
-        return yield* layoutHero(s, withPlans, reachIndex + 1);
+    // Phones have their own rest pose.
+    const phonePick = compact ? layout.plans.get("header")?.pick : null;
+    if (phonePick) {
+        heroCamera();
+        layout.hintAt = aboveRest(() => phonePick.previewRest());
     }
     return layout;
+}
+
+/* The box's top on screen with the page at the top, measured at any scroll: its stage is sticky, so where it is
+   now says nothing once scrolled past the layout (reloaded at the bottom, it is far above the screen). */
+function frameTopAtScrollZero(frame: HTMLElement) {
+    const stage = frame.closest<HTMLElement>(".home__stage");
+    const layout = stage?.parentElement;
+    if (!stage || !layout) return frame.getBoundingClientRect().top;
+    const inStage = frame.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    const layoutTop = layout.getBoundingClientRect().top + window.scrollY;
+    const stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    return Math.max(layoutTop, stickyTop) + inStage;
 }

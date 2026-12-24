@@ -106,7 +106,16 @@ const Legal = () => {
             <li>
               Modèles 3D InMoov : licence{" "}
               <strong>CC BY-NC 4.0</strong> (Gael Langevin), conformément aux
-              conditions d’InMoov.
+              conditions d’InMoov. Couleurs d’après le modèle i2 d’Artur
+              Fedjukevits (CC BY-NC 4.0).
+            </li>
+            <li>
+              Chapeau d’InMoov : «{" "}
+              <a href="https://poly.pizza/m/aWzUlZtGLC0" target="_blank" rel="noopener noreferrer">
+                Cowboy hat
+              </a>
+              {" "}» par Poly by Google, licence <strong>CC BY 3.0</strong>,
+              recoloré.
             </li>
           </ul>
         </div>

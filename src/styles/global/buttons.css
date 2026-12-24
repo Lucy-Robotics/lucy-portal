@@ -1,0 +1,106 @@
+/* The site-wide call-to-action buttons (.header__button), see constants/Buttons.ts. */
+
+.header__button,
+.header__button.chamfer {
+    --chamfer: 8px;
+    --chamfer-border: var(--color-highlight);
+    --chamfer-fill: transparent;
+}
+
+.header__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 48px;
+    padding: 0 24px;
+
+    border: var(--border-width) solid var(--chamfer-border);
+    background-color: var(--chamfer-fill);
+
+    color: var(--color-highlight);
+
+    text-decoration: none;
+    white-space: nowrap;
+
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: var(--font-weight-bold);
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.header__button--main,
+.header__button--main.chamfer {
+    --chamfer-fill: var(--color-highlight);
+
+    color: var(--color-on-highlight);
+}
+
+.header__button--main:hover,
+.header__button--main:focus-visible,
+.header__button--main.chamfer:hover,
+.header__button--main.chamfer:focus-visible {
+    --chamfer-fill: var(--color-on-highlight);
+
+    color: var(--color-highlight);
+}
+
+.header__button--primary:hover,
+.header__button--primary:focus-visible,
+.header__button--primary.chamfer:hover,
+.header__button--primary.chamfer:focus-visible {
+    --chamfer-fill: var(--color-highlight);
+
+    color: var(--color-on-highlight);
+}
+
+.header__button--secondary,
+.header__button--secondary.chamfer {
+    --chamfer-border: var(--color-border);
+
+    color: var(--color-text-pri);
+}
+
+.header__button--secondary:hover,
+.header__button--secondary:focus-visible,
+.header__button--secondary.chamfer:hover,
+.header__button--secondary.chamfer:focus-visible {
+    --chamfer-fill: var(--color-bg-comp);
+
+    color: var(--color-highlight);
+}
+
+.header__button.chamfer {
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.header__button--compact {
+    min-height: 40px;
+    padding: 0 16px;
+
+    font-size: 0.875rem;
+}
+
+.header__button--compact.chamfer {
+    --chamfer: 6px;
+}
+
+.header__button:disabled,
+.header__button.chamfer:disabled {
+    --chamfer-border: var(--color-border);
+    --chamfer-fill: transparent;
+
+    color: var(--disabled-text);
+
+    cursor: not-allowed;
+}

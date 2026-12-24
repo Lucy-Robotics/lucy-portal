@@ -1,0 +1,32 @@
+/* Form fields. */
+
+input,
+textarea,
+select {
+    width: 100%;
+
+    padding: 0.75rem;
+
+    background: var(--input-bg);
+    color: var(--color-text-pri);
+
+    border: var(--border-width) solid var(--input-border);
+
+    font-family: inherit;
+    font-size: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--color-text-sec);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+
+    border-color: var(--color-highlight);
+
+    box-shadow: var(--focus-glow);
+}

@@ -1,0 +1,33 @@
+/* The title block at the top of inner pages. */
+
+.page-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.page-title {
+    margin: 0;
+
+    color: var(--color-text-pri);
+
+    font-family: var(--font-brand);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.1;
+}
+
+.page-title__accent {
+    color: var(--color-highlight);
+}
+
+.page-subtitle {
+    margin: 0.75rem 0 0;
+    max-width: 40rem;
+
+    color: var(--color-text-sec);
+
+    font-size: var(--font-size-caption);
+    line-height: 1.6;
+}
