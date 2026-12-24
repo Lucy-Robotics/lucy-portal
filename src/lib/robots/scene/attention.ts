@@ -15,8 +15,6 @@ type AttentionScene = {
     pointer: ReturnType<typeof createPointer>;
     companion: ReturnType<typeof createCompanion>;
     inmoov: () => Awaited<ReturnType<typeof loadInMoov>> | null;
-    /* The box's infinity on screen while it is played with. */
-    tossed: () => { x: number; y: number } | null;
     reduceMotion: boolean;
 };
 
@@ -43,9 +41,7 @@ export function createAttention(s: AttentionScene) {
             if (s.reduceMotion) return;
             // After a click the arm holds its pose (presenting the logo) instead of following the cursor.
             const greeted = s.companion.lookingAt;
-            const tossed = s.tossed();
-            if (tossed) pick.setLook(s.pointer.lookFrom(s.shoulder, tossed));
-            else if (time < arm) pick.setLook(null);
+            if (time < arm) pick.setLook(null);
             // Straight out of the screen: the cursor right in front of its shoulder.
             else if (s.companion.lookingAtViewer) pick.setLook({ x: 0, y: 0 });
             else if (greeted) {
