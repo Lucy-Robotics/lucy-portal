@@ -45,6 +45,14 @@ export function createCompanion(so101: Arm, reduceMotion: boolean, onTap: (stren
             time = 0;
         },
 
+        /* Eases out of this gesture, if it is the one playing. */
+        stop(name: string) {
+            if (!playing() || gesture !== COMPANION.gestures[name]) return;
+            cut = { gesture, at: time, out: 0 };
+            gesture = COMPANION.greeting;
+            time = Infinity;
+        },
+
         get lookingAt() {
             if (!playing() || gesture.look === "viewer") return null;
             return gesture.look === "media" ? greeting.media ?? greeting.title : greeting.title;

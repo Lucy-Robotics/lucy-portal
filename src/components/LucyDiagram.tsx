@@ -1,197 +1,180 @@
 import { useState } from "react";
 
-import { centerX, centerY, chamferPoints, classes, CUT, delay, selectable, type CaptionText } from "../lib/diagram.ts";
+import { centerX, centerY, chamferPoints, classes, CUT, delay, selectable, type Box, type CaptionText } from "../lib/diagram.ts";
 import DiagramCaption from "./DiagramCaption.tsx";
-import DiagramStack from "./DiagramStack.tsx";
 import "../styles/diagram.css";
 
 type NodeId =
-    | "lcp" | "cli" | "huri" | "custom"
-    | "core" | "packages" | "firmware" | "ws"
-    | "inmoov" | "so101" | "more";
-
-type Column = "interfaces" | "core" | "robots";
-
-type DiagramNode = {
-    id: Exclude<NodeId, "core">;
-    column: Column;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    ghost?: boolean;
-};
-
-const COLUMNS: Record<Column, string> = { interfaces: "Interfaces", core: "Lucy core", robots: "Robots" };
+    | "panel" | "code" | "addons"
+    | "lucy" | "control" | "calibration" | "limits"
+    | "emulator" | "gazebo" | "robot";
 
 const NODE_TEXT: Record<NodeId, CaptionText> = {
-    lcp: {
-        title: "Lucy Control Panel",
-        description: "The main interface: a web app to drive the robot, move each actuator and follow its telemetry in real time.",
+    panel: {
+        title: "Control Panel",
+        description: "The web app: move each joint, watch the robot in 3D and calibrate it, from any browser.",
     },
-    cli: {
-        title: "CLI",
-        description: "A command-line interface shipped with Lucy, for scripting and quick control from a terminal.",
+    code: {
+        title: "Your code",
+        description: "Your scripts and apps read and drive the robot through ROS 2.",
     },
-    huri: {
-        title: "HuRI · AI",
-        description: "HuRI, an AI project we work with (speech-to-speech, multi-layer memory, gesture grounding), sends its intentions to the robot through Lucy.",
+    addons: {
+        title: "Addons",
+        description: "Extra features you switch on when you need them, such as driving with your hand or saving poses. You can write your own.",
     },
-    custom: {
-        title: "+ Your interface",
-        description: "Everything is open source: plug in your own interface, or build a new one on top of Lucy.",
+    lucy: {
+        title: "Lucy",
+        description: "Lucy sits between what you use and what it runs on, so switching one never changes the other.",
     },
-    core: {
-        title: "Lucy core",
-        description: "The heart of the stack. It runs all the ROS 2 logic (C++, Rust and Python) and exposes every robot to every interface the same way.",
+    control: {
+        title: "Control",
+        description: "Sends the commands to every joint. Many can watch, only one drives at a time.",
     },
-    packages: {
-        title: "lucy_ros_packages",
-        description: "Lucy's custom ROS 2 packages, built on ros2_control: the common layer between interfaces and hardware.",
+    calibration: {
+        title: "Calibration",
+        description: "Step-by-step guide, and automatic detection of calibrated robots.",
     },
-    firmware: {
-        title: "lucy_embedded_firmware",
-        description: "The firmware running on the robot's electronics, linking the ROS 2 stack to motors and sensors.",
+    limits: {
+        title: "Joint limits",
+        description: "Keeps every joint inside the range you set.",
     },
-    ws: {
-        title: "lucy_ws",
-        description: "The workspace that pulls everything together, with Python scripts and installers: up and running in a few commands on macOS, Windows or Linux, without Docker (pixi + RoboStack).",
+    emulator: {
+        title: "Emulator",
+        description: "Try Lucy on your computer, with no robot and nothing else to install.",
     },
-    inmoov: {
-        title: "InMoov",
-        description: "The open-source 3D-printed humanoid created by Gaël Langevin, our main development platform.",
+    gazebo: {
+        title: "Gazebo",
+        description: "The same robot in a physics simulation, with gravity and contacts.",
     },
-    so101: {
-        title: "SO-101 arm",
-        description: "An open-source robotic arm, supported by Lucy today.",
-    },
-    more: {
-        title: "+ Your robot",
-        description: "Lucy is robot-agnostic: new robots join the stack as the community grows.",
+    robot: {
+        title: "Real robot",
+        description: "The SO-101 arm, InMoov, or a robot you add yourself.",
     },
 };
 
-const COL = {
-    interfaces: { x: 10, w: 170 },
-    core: { x: 250, w: 260 },
-    robots: { x: 580, w: 170 },
-};
-const ROW_H = 46;
-const rowY = (i: number) => 50 + i * 64;
-
-const CORE = { x: COL.core.x, y: 50, w: COL.core.w, h: 300 };
-
-const NODES: DiagramNode[] = [
-    { id: "lcp", column: "interfaces", ...COL.interfaces, y: rowY(0), h: ROW_H },
-    { id: "cli", column: "interfaces", ...COL.interfaces, y: rowY(1), h: ROW_H },
-    { id: "huri", column: "interfaces", ...COL.interfaces, y: rowY(2), h: ROW_H },
-    { id: "custom", column: "interfaces", ...COL.interfaces, y: rowY(3), h: ROW_H, ghost: true },
-
-    { id: "packages", column: "core", x: CORE.x + 16, w: CORE.w - 32, y: 112, h: 38 },
-    { id: "firmware", column: "core", x: CORE.x + 16, w: CORE.w - 32, y: 160, h: 38 },
-    { id: "ws", column: "core", x: CORE.x + 16, w: CORE.w - 32, y: 226, h: 38 },
-
-    { id: "inmoov", column: "robots", ...COL.robots, y: rowY(1) - 32, h: ROW_H },
-    { id: "so101", column: "robots", ...COL.robots, y: rowY(2) - 32, h: ROW_H },
-    { id: "more", column: "robots", ...COL.robots, y: rowY(3) - 32, h: ROW_H, ghost: true },
+/* Top to bottom, three blocks each. */
+const TIERS: { label: string; ids: NodeId[] }[] = [
+    { label: "You use", ids: ["panel", "code", "addons"] },
+    { label: "Lucy", ids: ["control", "calibration", "limits"] },
+    { label: "It runs on", ids: ["emulator", "gazebo", "robot"] },
 ];
 
-const inCore = (n: DiagramNode) => n.column === "core";
-const GHOSTS = new Set<NodeId>(NODES.filter((n) => n.ghost).map((n) => n.id));
-const CORE_PARTS = new Set<NodeId>(["core", ...NODES.filter(inCore).map((n) => n.id)]);
+type Layout = {
+    name: "wide" | "narrow";
+    size: { w: number; h: number };
+    lucy: Box;
+    /* The blocks' size, the first one's x, and from one to the next. */
+    block: { x: number; w: number; h: number; step: number };
+    /* Each tier's blocks' top, and its label's middle. */
+    tiers: { y: number; label: number }[];
+    labelX: number;
+    /* Between a title's lines, a word each; without it, titles stay on one line. */
+    leading?: number;
+};
 
-const GROUPS = (Object.keys(COLUMNS) as Column[]).map((column) => ({
-    label: COLUMNS[column],
-    ids: [...(column === "core" ? ["core" as const] : []), ...NODES.filter((n) => n.column === column).map((n) => n.id)],
-}));
+const LAYOUTS: Layout[] = [
+    {
+        name: "wide",
+        size: { w: 760, h: 300 },
+        lucy: { x: 134, y: 108, w: 616, h: 84 },
+        block: { x: 150, w: 184, h: 56, step: 200 },
+        tiers: [{ y: 10, label: 38 }, { y: 122, label: 150 }, { y: 234, label: 262 }],
+        labelX: 0,
+    },
+    {
+        name: "narrow",
+        size: { w: 340, h: 300 },
+        lucy: { x: 1, y: 96, w: 338, h: 94 },
+        block: { x: 12, w: 100, h: 48, step: 108 },
+        tiers: [{ y: 22, label: 8 }, { y: 130, label: 114 }, { y: 218, label: 284 }],
+        labelX: 12,
+        leading: 17,
+    },
+];
 
-
-const EDGES = NODES.filter((n) => !inCore(n)).map((n) => {
-    const y = centerY(n);
-    return n.column === "interfaces"
-        ? { node: n.id, ghost: n.ghost, d: `M ${n.x + n.w} ${y} L ${CORE.x} ${y}` }
-        : { node: n.id, ghost: n.ghost, d: `M ${CORE.x + CORE.w} ${y} L ${n.x} ${y}` };
-});
-
-const isCorePart = (id: NodeId) => CORE_PARTS.has(id);
-
+const LUCY_PARTS = new Set<NodeId>(["lucy", ...TIERS[1].ids]);
 const CAPTIONS = Object.values(NODE_TEXT);
 
-export default function LucyDiagram() {
-    const [active, setActive] = useState<NodeId>("core");
-
+function Drawing({ layout, active, setActive }: { layout: Layout; active: NodeId; setActive: (id: NodeId) => void }) {
+    const { name, size, lucy, block, tiers, labelX, leading } = layout;
     const select = (id: NodeId) => selectable(() => setActive(id), () => setActive(id));
-    const edgeLit = (node: NodeId) => node === active || isCorePart(active);
+    const inLucy = LUCY_PARTS.has(active);
+
+    const nodes = TIERS.flatMap(({ ids }, tier) => ids.map((id, i) => ({
+        id, x: block.x + i * block.step, y: tiers[tier].y, w: block.w, h: block.h, inner: tier === 1,
+    })));
+    const edges = nodes.filter((node) => !node.inner).map((node) => ({
+        node: node.id,
+        d: node.y < lucy.y
+            ? `M ${centerX(node)} ${node.y + node.h} V ${lucy.y}`
+            : `M ${centerX(node)} ${lucy.y + lucy.h} V ${node.y}`,
+    }));
 
     return (
-        <figure className="diagram chamfer" aria-label="Architecture of the Lucy stack">
-            {/* Desktop mode */}
-            <svg viewBox="0 0 760 370" className="diagram__svg" role="presentation">
-                {(Object.keys(COLUMNS) as Column[]).map((column) => (
-                    <text key={column} x={COL[column].x} y={24} className="diagram__column">
-                        {COLUMNS[column].toUpperCase()}
-                    </text>
-                ))}
+        <svg viewBox={`0 0 ${size.w} ${size.h}`} className={`diagram__svg diagram__svg--${name}`} role="presentation">
+            {edges.map((edge, i) => (
+                <path
+                    key={edge.node}
+                    d={edge.d}
+                    pathLength={1}
+                    className={classes("diagram__edge", (inLucy || edge.node === active) && "is-lit")}
+                    style={delay(0.3 + i * 0.08)}
+                />
+            ))}
 
-                {EDGES.map((edge, i) => (
-                    <path
-                        key={edge.node}
-                        d={edge.d}
-                        pathLength={edge.ghost ? undefined : 1}
-                        className={classes("diagram__edge", !!edge.ghost && "diagram__edge--ghost", edgeLit(edge.node) && "is-lit")}
-                        style={delay(0.3 + i * 0.08)}
-                    />
-                ))}
+            <g
+                className={classes("diagram__node", "diagram__node--core", active === "lucy" && "is-active", inLucy && "is-lit")}
+                aria-pressed={active === "lucy"}
+                aria-label={NODE_TEXT.lucy.title}
+                {...select("lucy")}
+            >
+                <polygon points={chamferPoints(lucy, 14)} />
+            </g>
 
-                <g
-                    className={classes("diagram__node", "diagram__node--core", active === "core" && "is-active", isCorePart(active) && "is-lit")}
-                    aria-pressed={active === "core"}
-                    {...select("core")}
-                >
-                    <polygon points={chamferPoints(CORE, 14)} />
-                    <text x={CORE.x + 16} y={CORE.y + 28} className="diagram__core-title">
-                        {NODE_TEXT.core.title}
-                    </text>
-                    <text x={CORE.x + 16} y={CORE.y + 48} className="diagram__note">
-                        ROS 2 · C++ · Rust · Python
-                    </text>
-                    <text x={CORE.x + 16} y={CORE.y + 256} className="diagram__note">
-                        pixi + RoboStack · no Docker
-                    </text>
-                    <text x={CORE.x + 16} y={CORE.y + 276} className="diagram__note">
-                        macOS · Windows · Linux
-                    </text>
-                </g>
+            {TIERS.map(({ label }, tier) => (
+                <text key={label} x={labelX} y={tiers[tier].label} dominantBaseline="central" className="diagram__column">
+                    {label.toUpperCase()}
+                </text>
+            ))}
 
-                {NODES.map((node, i) => (
+            {nodes.map((node, i) => {
+                const { title } = NODE_TEXT[node.id];
+                const lines = leading ? title.split(" ") : [title];
+                return (
                     <g
                         key={node.id}
-                        className={classes(
-                            "diagram__node",
-                            "diagram__node--enter",
-                            !!node.ghost && "is-ghost",
-                            inCore(node) && "is-inner",
-                            node.id === active && "is-active",
-                        )}
+                        className={classes("diagram__node", "diagram__node--enter", node.inner && "is-inner", node.id === active && "is-active")}
                         style={delay(i * 0.06)}
                         aria-pressed={node.id === active}
-                        aria-label={NODE_TEXT[node.id].title}
+                        aria-label={title}
                         {...select(node.id)}
                     >
-                        <polygon points={chamferPoints(node, inCore(node) ? 7 : CUT)} />
-                        <text x={centerX(node)} y={centerY(node)} textAnchor="middle" dominantBaseline="central">
-                            {NODE_TEXT[node.id].title}
-                        </text>
+                        <polygon points={chamferPoints(node, CUT)} />
+                        {lines.map((line, n) => (
+                            <text
+                                key={line}
+                                x={centerX(node)}
+                                y={centerY(node) + (n - (lines.length - 1) / 2) * (leading ?? 0)}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                            >
+                                {line}
+                            </text>
+                        ))}
                     </g>
-                ))}
-            </svg>
+                );
+            })}
+        </svg>
+    );
+}
 
-            {/* Responsive mode */}
-            <DiagramStack
-                groups={GROUPS}
-                chip={(id) => ({ text: NODE_TEXT[id].title, on: active === id, ghost: GHOSTS.has(id) })}
-                choose={setActive}
-            />
+export default function LucyDiagram() {
+    const [active, setActive] = useState<NodeId>("lucy");
+
+    return (
+        <figure className="diagram chamfer" aria-label="How Lucy fits between what you use and what it runs on">
+            {/* The styles show the one that fits the screen. */}
+            {LAYOUTS.map((layout) => <Drawing key={layout.name} layout={layout} active={active} setActive={setActive} />)}
 
             <DiagramCaption texts={CAPTIONS} shown={NODE_TEXT[active]} hint="Hover or select a block to learn more." />
         </figure>

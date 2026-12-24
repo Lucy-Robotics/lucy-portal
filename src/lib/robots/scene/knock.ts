@@ -1,18 +1,20 @@
-/* The easter egg: left alone long enough, the arm turns to the visitor and knocks on the screen, from inside.
-   Once per quiet spell: any sign of the visitor starts the wait again. */
+/* The easter egg: left alone long enough, the arm turns to the visitor and knocks on the screen, from inside,
+   then dances. Any sign of the visitor stops the dance and starts the wait again. */
 import * as THREE from "three";
 
 import { listen } from "../../listen.ts";
 import { KNOCK } from "../config.ts";
 
 const ACTIVITY = ["pointermove", "pointerdown", "wheel", "scroll", "keydown", "touchstart"];
-/* When the arm can't knock right then (busy, out of sight), how soon it tries again, in ms. */
+/* When the arm isn't free right then (busy, out of sight), how soon it tries again, in ms. */
 const RETRY_MS = 2000;
 
 type KnockScene = {
     /* The arm is on screen, at rest and free to move. */
-    canKnock: () => boolean;
+    canPlay: () => boolean;
     knock: () => void;
+    dance: () => void;
+    stopDancing: () => void;
 };
 
 /* Starts watching; returns what stops it. */
@@ -24,16 +26,20 @@ export function watchForIdle(s: KnockScene) {
     const check = () => {
         const left = last + KNOCK.idle - performance.now();
         if (left > 0) timer = window.setTimeout(check, left);
-        else if (document.hidden || !s.canKnock()) timer = window.setTimeout(check, RETRY_MS);
+        else if (document.hidden || !s.canPlay()) timer = window.setTimeout(check, RETRY_MS);
         else {
+            if (knocked) s.dance();
+            else s.knock();
             knocked = true;
-            s.knock();
+            timer = window.setTimeout(check, RETRY_MS);
         }
     };
     const onActivity = () => {
         last = performance.now();
         if (knocked) {
             knocked = false;
+            s.stopDancing();
+            window.clearTimeout(timer);
             timer = window.setTimeout(check, KNOCK.idle);
         }
     };

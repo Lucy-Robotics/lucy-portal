@@ -1,8 +1,7 @@
-/* Wide screens: the robot layer goes over the sticky header (robot-layer.css) while the arm plays with
+/* The robot layer goes over the sticky header (robot-layer.css) while the arm plays with
    a logo in the hero (reaching for the header's, or lifting the hero's past the header), so the header
    doesn't cut it off. Under the header otherwise, as the page scrolls beneath it. */
 type ArmState = {
-    compact: boolean;
     inHero: boolean;
     /* The logo the arm goes for. */
     target: "hero" | "header" | null;
@@ -13,7 +12,7 @@ type ArmState = {
 };
 
 export function armOverHeader(arm: ArmState) {
-    return !arm.compact && arm.inHero && (arm.target === "header" || arm.holding || arm.moving);
+    return arm.inHero && (arm.target === "header" || arm.holding || arm.moving);
 }
 
 export function setArmOverHeader(on: boolean) {

@@ -20,6 +20,9 @@
     max-height: calc(100svh - var(--header-height) - 8rem);
     aspect-ratio: 4 / 5;
     margin: 0 auto;
+
+    /* Fast taps on InMoov don't zoom the page. */
+    touch-action: manipulation;
 }
 
 @media (max-width: 959px) {

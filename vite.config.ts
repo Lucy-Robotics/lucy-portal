@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from '@vitejs/plugin-react'
+import { ROBOT_ASSETS } from "./src/lib/robots/robotAssets.ts";
 import { keycloakTokenProxy } from "./vite-plugin-keycloak-token-proxy.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -20,6 +21,30 @@ const cacheHashedAssets = (): Plugin => ({
       }
       next();
     });
+  },
+});
+
+/* The home page's 3D scene, fetched alongside the main bundle rather than once React has run.
+   Every route shares index.html, so a script adds the links on the home page only. */
+const HERO_MODELS = [ROBOT_ASSETS.so101.urdf, ROBOT_ASSETS.so101.glb, ROBOT_ASSETS.infinity];
+const preloadHomeScene = (): Plugin => ({
+  name: "preload-home-scene",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(_html, { bundle }) {
+      const scene = Object.values(bundle ?? {}).find((file) => file.type === "chunk" && file.name === "robotPageScene");
+      if (!scene) throw new Error("preload-home-scene: no robotPageScene chunk");
+      const links = [
+        { rel: "modulepreload", href: `/${scene.fileName}` },
+        ...HERO_MODELS.map((href) => ({ rel: "preload", as: "fetch", crossOrigin: "anonymous", href })),
+      ];
+      return [{
+        tag: "script",
+        injectTo: "head-prepend",
+        children: `if (location.pathname === "/") for (const link of ${JSON.stringify(links)}) document.head.append(Object.assign(document.createElement("link"), link));`,
+      }];
+    },
   },
 });
 
@@ -46,6 +71,7 @@ export default defineConfig(({ mode, command }) => {
         keycloakClientSecret: env.KEYCLOAK_CLIENT_SECRET ?? "",
       }),
       cacheHashedAssets(),
+      preloadHomeScene(),
     ],
     resolve: {
       alias: [

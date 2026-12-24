@@ -9,6 +9,7 @@ type Station = { kind: Kind; rect: Rect; anchor: Rect; index: number };
 type TrackPage = {
     frame: HTMLElement;
     perches: HTMLElement[];
+    strip: HTMLElement | null;
     finale: HTMLElement | null;
     header: HTMLElement | null;
 };
@@ -21,6 +22,8 @@ export type TrackFrame = {
     chamfer: number;
     station: string;
     glided: boolean;
+    /* Still on screen while the page scrolls (else it moves with the page). */
+    fixed: boolean;
     boxed: boolean;
     onScreen: boolean;
     reveal: number;
@@ -41,12 +44,10 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
     const stations = (headerBottom: number): Station[] => {
         const box = toRect(page.frame.getBoundingClientRect());
         const list: Station[] = [{ kind: "box", rect: box, anchor: box, index: 0 }];
-        const perches = compact() ? [] : page.perches
-            .map((perch, index) => ({ perch, index }))
-            .filter(({ perch }) => perch.getBoundingClientRect().width > 0);
-        if (perches.length) {
-            const rect = spot(perches[0].perch, box, headerBottom);
-            for (const { perch, index } of perches) {
+        const standing = compact() ? page.strip : page.perches[0];
+        if (standing && standing.getBoundingClientRect().width > 0) {
+            const rect = compact() ? toRect(standing.getBoundingClientRect()) : spot(standing, box, headerBottom);
+            for (const [index, perch] of page.perches.entries()) {
                 const feature = perch.closest("article") ?? perch;
                 list.push({ kind: "perch", rect, anchor: toRect(feature.getBoundingClientRect()), index });
             }
@@ -65,7 +66,9 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
         read(): TrackFrame {
             const headerBottom = page.header?.getBoundingClientRect().bottom ?? 0;
             const list = stations(headerBottom);
-            const middle = headerBottom + (viewHeight() - headerBottom) / 2;
+            // The features show under the strip.
+            const top = headerBottom + (compact() ? page.strip?.offsetHeight ?? 0 : 0);
+            const middle = top + (viewHeight() - top) / 2;
 
             let a = list[0];
             let b = list[0];
@@ -95,6 +98,7 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
                     chamfer: framed ? 1 : 0,
                     station: keyOf(at),
                     glided: true,
+                    fixed: !framed && Math.abs(at.rect.top - headerBottom) < 1,
                     boxed: at.kind === "box",
                     onScreen: visible(at.rect, !framed),
                     reveal: 1,
@@ -108,9 +112,18 @@ export function createTrack(page: TrackPage, compact: () => boolean, reduceMotio
 
             if (a.kind === "box" && b.kind === "perch") {
                 if (a.rect.top + a.rect.height > headerBottom) return frameAt(a);
+                // The strip scrolls into place by itself.
+                if (compact()) return frameAt(b, { perch: b.anchor.top <= middle ? b.index : null });
+                // Up from under the screen as the box is gone, to its spot as the feature gets to its own.
                 const below = Math.max(0, b.anchor.top - headerBottom);
-                const rising = { ...b, rect: { ...b.rect, top: b.rect.top + below } };
+                const gap = b.anchor.top - (a.rect.top + a.rect.height);
+                const speed = Math.max(1, (viewHeight() - b.rect.top) / Math.max(gap, 1));
+                const rising = { ...b, rect: { ...b.rect, top: b.rect.top + below * speed } };
                 return frameAt(rising, { perch: b.anchor.top <= middle ? b.index : null });
+            }
+            // Phones: the arm leaves with its strip, then InMoov shows in his frame.
+            if (compact() && a.kind === "perch" && b.kind === "finale") {
+                return a.rect.top + a.rect.height > headerBottom ? frameAt(a) : frameAt(b, { glided: false });
             }
             // Into the finale: the arm waits at its perch until InMoov's frame rises to it, and settles into
             // the frame as the clip closes in on it. Once framed, the camera pans to InMoov (view 1).

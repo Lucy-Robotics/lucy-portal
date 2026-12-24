@@ -7,7 +7,7 @@ import type { Framing } from "./framing.ts";
 import { glowArea, glowReach, logoGlow, rgbOf } from "./glow.ts";
 import type { SceneRenderer } from "./renderer.ts";
 import type { TrackFrame } from "./track.ts";
-import { chamferedClip, HIDDEN, lerpRect, partsBounds, screenBounds, toRect, toScreen, viewHeight, viewWidth, type Rect } from "./screen.ts";
+import { chamferedClip, HIDDEN, lerpRect, screenBounds, toRect, toScreen, viewHeight, viewWidth, type Rect } from "./screen.ts";
 import type { createWorld } from "./world.ts";
 
 type ViewScene = {
@@ -22,6 +22,8 @@ type ViewScene = {
     humanoid: () => THREE.Object3D | null;
     /* The box's infinity away from the box: 0 gone, 1 there (scene/appearance.ts). */
     appear: () => number;
+    /* The box's infinity is being played with (scene/toss.ts), which places it. */
+    tossed: () => boolean;
 };
 
 export type ViewFrame = {
@@ -31,7 +33,8 @@ export type ViewFrame = {
     heroRect: Rect;
     chamferSize: number;
     compact: boolean;
-    hint: { shown: boolean; settled: boolean };
+    hintShown: boolean;
+    hintAt: { x: number; y: number };
     /* Read once landed. */
     track: TrackFrame | null;
     /* 0 -> 1 as the robot slides into a station it just reached. */
@@ -45,9 +48,8 @@ const turn = new THREE.Quaternion();
 
 export function createView(s: ViewScene) {
     const { page, camera, boxPick } = s;
-    const { scene, arm, ground, boxInfinity, boxPayload, heroPayload } = s.world;
+    const { scene, ground, grid, inmoovGrid, boxInfinity, boxPayload, heroPayload } = s.world;
     const glowRgb = rgbOf(s.accent);
-    let hintPlaced = false;
     let drawn = false; // the last frame put something on screen
     let pinned = false; // the box's infinity is placed to stay in the box (pinToBox)
     let away = false; // the arm and the box's infinity are away from the box, which is off screen
@@ -74,25 +76,15 @@ export function createView(s: ViewScene) {
         pinned = true;
     };
 
-    /* "Click me!" above the arm while it waits in the hero. It stays put once placed. */
-    const placeHint = (hint: ViewFrame["hint"], drawRect: Rect) => {
+    /* "Click me!" above the arm while it waits in the hero. */
+    const placeHint = ({ hintShown, hintAt }: ViewFrame) => {
         if (!page.hint) return;
-        // Wait for the arm to settle, as it eases from the pose on screen after a layout.
-        if (hint.shown && !hintPlaced && hint.settled) {
-            hintPlaced = true;
-            const { top, left, right } = partsBounds(arm, camera, drawRect);
-            // Nudged by --hint-x / --hint-y (robot-click-hint.css).
-            page.hint.style.transform = `translate(${((left + right) / 2).toFixed(1)}px, ${top.toFixed(1)}px) `
-                + "translate(-50%, -100%) translate(var(--hint-x), var(--hint-y))";
-        }
-        page.hint.toggleAttribute("data-shown", hint.shown && hintPlaced);
+        page.hint.style.setProperty("--arm-x", `${hintAt.x.toFixed(1)}px`);
+        page.hint.style.setProperty("--arm-top", `${hintAt.y.toFixed(1)}px`);
+        page.hint.toggleAttribute("data-shown", hintShown);
     };
 
     return {
-        resetHint() {
-            hintPlaced = false;
-        },
-
         get drawn() {
             return drawn;
         },
@@ -112,8 +104,8 @@ export function createView(s: ViewScene) {
             const settle = smoothstep(enter, 0, 0.8);
             const track = landed ? f.track : null;
             const drawRect = track ? { ...track.drawRect } : lerpRect(f.heroRect, box, settle);
-            // Rises into view on load from a screen lower.
-            drawRect.top += (1 - f.rise) ** 3 * height;
+            // Rises into view on load, from just under the screen so it shows at once.
+            drawRect.top += (1 - f.rise) ** 3 * (height - f.hintAt.y);
             // Sliding into a station it just reached, or fading in (or out) along the scroll.
             const arrived = track ? easeOutCubic(f.arrival) * track.reveal : 1;
             drawRect.top += (1 - arrived) * ARRIVAL.rise;
@@ -141,7 +133,7 @@ export function createView(s: ViewScene) {
             const slide = away && !held ? (1 - easeOutCubic(appear)) * LOGO_APPEAR.slide : (1 - arrive) * BOX_SLIDE;
             slid = away && !held && appear < 1;
             rest.copy(boxInfinity).setX(boxInfinity.x - slide);
-            if (!held && boxPick.idle) group.position.x = rest.x;
+            if (!held && boxPick.idle && !s.tossed()) group.position.x = rest.x;
             if (left && boxOnScreen && boxPick.idle) {
                 s.framing.place(0, box.width / box.height);
                 pinToBox(rest, box, drawRect, frame);
@@ -151,6 +143,12 @@ export function createView(s: ViewScene) {
             if (humanoid) humanoid.visible = f.view > 0 && track?.clipRect != null;
             // Only standing by the features: the box and the hero frame the arm well enough.
             ground.visible = track !== null && !track.boxed && f.view < 0.5;
+            // Only in the box, fading in once the visible area has nearly closed on it.
+            grid.material.opacity = !track || track.boxed ? smoothstep(enter, 0.85, 1) : 0;
+            grid.visible = grid.material.opacity > 0;
+            // InMoov's own, as the camera pans to him.
+            inmoovGrid.material.opacity = track?.clipRect && !track.boxed ? smoothstep(f.view, 0.2, 1) : 0;
+            inmoovGrid.visible = inmoovGrid.material.opacity > 0;
             page.frame.toggleAttribute("data-landed", landed);
 
             const screen: Rect = { left: -1, top: -1, width: viewWidth() + 2, height: height + 2 };
@@ -174,14 +172,18 @@ export function createView(s: ViewScene) {
                 drawn = false;
                 return drawRect; // scrolled out of sight, nothing to draw
             }
-            // Phones: pinned to the page, so they scroll with the box.
+            // Phones: pinned to the page, so they scroll with the box, but for the arm standing over the features.
             // shortcut: drawing at the very end of the page would lengthen it.
-            const top = f.compact ? `${window.scrollY}px` : "";
-            for (const layer of layers) layer.style.top = top;
+            const fixed = f.compact && track?.fixed;
+            const top = f.compact && !fixed ? `${window.scrollY}px` : "";
+            for (const layer of layers) {
+                layer.style.position = fixed ? "fixed" : "";
+                layer.style.top = top;
+            }
 
             // Measured before the camera gets its view offset for drawing.
             scene.updateMatrixWorld();
-            placeHint(f.hint, drawRect);
+            placeHint(f);
             const payloads = [boxPayload, heroPayload].filter(({ shown }) => shown);
             // Like the page logo's glow, reach follows on-screen size; full when held or flying, dim at rest.
             let glowFilter = "none";
@@ -190,7 +192,7 @@ export function createView(s: ViewScene) {
                 const lead = payloads.includes(heroPayload) ? heroPayload : boxPayload;
                 const bounds = screenBounds(lead.infinity, camera, drawRect);
                 const size = Math.max(8, bounds.right - bounds.left);
-                const strength = lead === heroPayload || boxPick.state.holding ? 1 : RESTING_GLOW;
+                const strength = lead === heroPayload || boxPick.state.holding || s.tossed() ? 1 : RESTING_GLOW;
                 glowFilter = logoGlow(size, strength, glowRgb);
                 // Room for the wider shadow to fade out entirely.
                 const margin = Math.ceil(3 * glowReach(size).far) + 4;

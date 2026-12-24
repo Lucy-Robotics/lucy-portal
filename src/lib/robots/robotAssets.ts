@@ -3,6 +3,7 @@
 export const ROBOT_ASSETS = {
     so101: { urdf: "/models/so101/so101.urdf", glb: "/models/so101/so101.glb" },
     inmoov: { urdf: "/models/inmoov/inmoov.urdf", glb: "/models/inmoov/inmoov.glb" },
+    hat: "/models/hat/hat.glb",
     infinity: "/models/lucy/_infinity.glb",
 } as const;
 
@@ -33,4 +34,4 @@ const prefetch = (urls: string[]) => {
 export const prefetchHeroAssets = () =>
     prefetch([ROBOT_ASSETS.so101.urdf, ROBOT_ASSETS.so101.glb, ROBOT_ASSETS.infinity]);
 
-export const prefetchOtherAssets = () => prefetch([ROBOT_ASSETS.inmoov.urdf, ROBOT_ASSETS.inmoov.glb]);
+export const prefetchOtherAssets = () => prefetch([ROBOT_ASSETS.inmoov.urdf, ROBOT_ASSETS.inmoov.glb, ROBOT_ASSETS.hat]);

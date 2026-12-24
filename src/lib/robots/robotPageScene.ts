@@ -28,6 +28,7 @@ import { createAttention } from "./scene/attention.ts";
 import { createAppearance } from "./scene/appearance.ts";
 import { createCompanion } from "./scene/companion.ts";
 import { Framing } from "./scene/framing.ts";
+import { createHand } from "./scene/hand.ts";
 import { createHero } from "./scene/hero.ts";
 import { loadInMoov } from "./scene/inmoov.ts";
 import { listenToInput } from "./scene/input.ts";
@@ -58,6 +59,8 @@ type Page = {
     /* Wide screens: where the arm stands at each feature's picture, in page order. Their
        data-robot-gesture names what it does there (config.ts, COMPANION.gestures). */
     perches: HTMLElement[];
+    /* Phones: the strip under the header where it stands instead, the features scrolling behind it. */
+    strip: HTMLElement | null;
     /* InMoov's frame at the end of the page. */
     finale: HTMLElement | null;
     header: HTMLElement | null;
@@ -67,7 +70,7 @@ type Page = {
 };
 
 type Options = {
-    /* Phone layout. The header's logo is the target, and the arm skips the perches. */
+    /* Phone layout. The header's logo is the target, and the arm stands in the strip rather than at the perches. */
     compact: () => boolean;
 };
 
@@ -110,8 +113,7 @@ export async function createRobotPageScene(
     const boxPick = await inBackground(So101PickDemo.create(so101, arm, { object: boxPayload.group, gripWidth: shape.depth }, {
         grasp: boxInfinity.clone(),
         lean: DOWN,
-        rest: REST.clone(),
-        restLean: DOWN,
+        rest: REST,
         carry: boxInfinity.clone().add(new THREE.Vector3(0, 0.09, 0)),
         carryLean: DOWN,
         approach: 0.06,
@@ -175,6 +177,7 @@ export async function createRobotPageScene(
         container, page, world, camera, framing, renderer, boxPick, accent,
         humanoid: () => inmoov?.humanoid ?? null,
         appear: () => appearance.level,
+        tossed: () => hand.onLogo,
     });
     const hero = createHero({
         page,
@@ -188,19 +191,18 @@ export async function createRobotPageScene(
         heroPayload,
         boxPick,
         shoulder,
-        beforeLayout: () => {
-            renderer.fit();
-            painter.resetHint();
-        },
+        beforeLayout: () => renderer.fit(),
     });
     const pointer = createPointer({
         camera,
         drawRect: () => drawRect,
         arm,
         heroPayload,
+        boxPayload,
         humanoid: () => inmoov?.humanoid ?? null,
         // Only once settled in a frame; perched or flying, the arm is free on screen.
         shownIn: () => trackFrame?.clipRect ?? null,
+        canGrab: () => canGrab(),
         onChange: () => wake(),
     });
     const attention = createAttention({
@@ -209,9 +211,32 @@ export async function createRobotPageScene(
         pointer,
         companion,
         inmoov: () => inmoov,
+        tossed: () => hand.logoOnScreen,
         reduceMotion,
     });
     const armEasing = new ArmEasing(so101);
+    // In the hero, only once it has the logo: a click is what gets it, and what visitors should try first.
+    const canGrab = () => rise >= 1 && !offScreen() && view < 0.05 && driver().settled
+        && (landed() ? !hero.busy() : hero.logoOut() !== null);
+    const hand = createHand({
+        camera,
+        drawRect: () => drawRect,
+        pointer,
+        so101,
+        boxPick,
+        boxPayload,
+        boxInfinity,
+        shape,
+        canGrab,
+        box: () => (trackFrame?.boxed ? trackFrame.clipRect : null),
+        // The arm greets it with a snap of its jaws.
+        onLogoHome: () => companion.greet({ title: null, media: null }),
+        onShaken: () => {
+            hero.onBoxHold(false);
+            armEasing.start(1);
+        },
+        wake: () => wake(),
+    });
     const plans = createPlans({
         onReady: () => {
             timings.plans = performance.now() - started;
@@ -226,7 +251,7 @@ export async function createRobotPageScene(
             last = 0;
             return;
         }
-        const dt = last ? Math.min((time - last) / 1000, 0.05) : 1 / 60;
+        const dt = last ? clamp((time - last) / 1000, 0.001, 0.05) : 1 / 60;
         last = time;
 
         const panning = followScroll(dt);
@@ -291,9 +316,11 @@ export async function createRobotPageScene(
         if (painter.away) appearance.want(!boxPick.idle);
         else appearance.settle(!boxPick.idle);
         const appearing = appearance.step(dt);
+        const grabbed = hand.moveArm(dt);
         armEasing.step(dt);
-        const waving = inmoov?.wave.update(dt, { instant: reduceMotion }) ?? false;
-        return picking || (caught?.moving ?? false) || waving || greeting || appearing;
+        const tossing = hand.moveLogo(dt);
+        const waving = inmoov?.update(dt) ?? false;
+        return picking || (caught?.moving ?? false) || waving || greeting || appearing || grabbed || tossing;
     };
 
     // Once the hero is up, the slower work runs one piece per frame.
@@ -324,15 +351,11 @@ export async function createRobotPageScene(
             rise,
             view,
             compact: options.compact(),
-            hint: {
-                shown: rise >= 1 && inHero() && hero.logo.at === "page" && driver().idle,
-                settled: !armEasing.easing && driver() === lastDriver,
-            },
+            hintShown: rise >= 1 && inHero() && hero.logo.at === "page" && driver().idle && !hand.onArm,
             track: trackFrame,
             arrival: stations.arrival,
         });
         setArmOverHeader(armOverHeader({
-            compact: options.compact(),
             inHero: inHero(),
             target: hero.target,
             holding: hero.logoOut() !== null,
@@ -345,12 +368,13 @@ export async function createRobotPageScene(
         if (robot === "so101" && inHero() && !plans.ready) {
             plans.defer(() => activate(robot));
         } else if (robot === "inmoov") {
-            inmoov?.wave.wave();
+            inmoov?.greet();
         } else if (stations.perch !== null) {
             stations.greetAgain();
         } else if (landed()) {
+            if (hand.onLogo) hand.returnLogo(() => boxPick.toggle());
             // Away from the box, the infinity appears first, so the arm doesn't close on nothing.
-            if (painter.away && boxPick.idle) appearance.summon(() => boxPick.toggle());
+            else if (painter.away && boxPick.idle) appearance.summon(() => boxPick.toggle());
             else boxPick.toggle();
         } else if (inHero()) {
             hero.takeOrGiveBack();
@@ -358,13 +382,19 @@ export async function createRobotPageScene(
         wake();
     };
 
-    /* The easter egg: the arm knocks on the screen, from inside. */
-    const knock = () => {
-        companion.greet({ title: null, media: null, gesture: "knock" });
+    const pressInMoov = (touch: boolean) => {
+        inmoov?.press(touch);
         wake();
     };
-    const canKnock = () => !settingUp && rise >= 1 && painter.drawn && !offScreen() && view < 0.05
-        && driver().settled && !hero.busy() && !companion.busy;
+
+    /* The easter egg: the arm knocks on the screen, from inside, then dances. */
+    const play = (gesture: "knock" | "dance") => {
+        companion.greet({ title: null, media: null, gesture });
+        wake();
+    };
+    const knock = () => play("knock");
+    const canPlay = () => !settingUp && rise >= 1 && painter.drawn && !offScreen() && view < 0.05
+        && driver().settled && !hero.busy() && !companion.busy && !hand.onArm;
 
     const relayout = createRelayout({
         hero,
@@ -379,7 +409,7 @@ export async function createRobotPageScene(
     });
 
     const showInMoov = async () => {
-        const loaded = await loadInMoov(materials, accent);
+        const loaded = await loadInMoov(materials, reduceMotion);
         if (disposed) return;
         inmoov = loaded;
         const { humanoid } = loaded;
@@ -406,8 +436,13 @@ export async function createRobotPageScene(
         listen(window, "scroll", wake, { passive: true }),
         listen(window, "resize", relayout.schedule),
         listen(document, "visibilitychange", wake),
-        listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, activate, wake }),
-        ...(reduceMotion ? [] : [watchForIdle({ canKnock, knock })]),
+        listenToInput({ page, reduceMotion, hero, plans, pointer, inHero, hand, activate, pressInMoov, wake }),
+        ...(reduceMotion ? [] : [watchForIdle({
+            canPlay,
+            knock,
+            dance: () => play("dance"),
+            stopDancing: () => companion.stop("dance"),
+        })]),
     ];
     const resizeObserver = new ResizeObserver(relayout.schedule);
     resizeObserver.observe(page.frame);

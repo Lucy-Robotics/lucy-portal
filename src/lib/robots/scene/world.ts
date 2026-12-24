@@ -1,10 +1,10 @@
-/* The world the robots stand in: lights, the arm, the ground under it and its two infinities. */
+/* The world the robots stand in: lights, the boxes' grids, the arm, the ground under it and its two infinities. */
 import * as THREE from "three";
 import type { URDFRobot } from "urdf-loader";
 
-import { ARM_YAW, BOX_INFINITY_X, GROUND_RADIUS } from "../config.ts";
+import { ARM_YAW, BOX_INFINITY_X, GROUND_RADIUS, INMOOV_X } from "../config.ts";
 import { createLucyGlowMaterial, type InfinityShape } from "../lucyInfinity.ts";
-import { createGround, createPayload, type Materials } from "./parts.ts";
+import { createGrid, createGround, createPayload, type Materials } from "./parts.ts";
 import { cssColor } from "./screen.ts";
 
 export function createWorld(
@@ -33,7 +33,11 @@ export function createWorld(
     // On the floor under the arm, not in its group: it doesn't turn with the base.
     const ground = createGround(GROUND_RADIUS, accent);
     ground.visible = false;
-    scene.add(arm, ground);
+    const lines = cssColor("--color-border", "#3f3f3f");
+    const grid = createGrid(lines, 0.1);
+    const inmoovGrid = createGrid(lines, 0.4);
+    inmoovGrid.position.x = INMOOV_X;
+    scene.add(arm, ground, grid, inmoovGrid);
 
     // The box's infinity has its own material, so it fades in on its own.
     const boxPayload = createPayload(shape, createLucyGlowMaterial(), accent);
@@ -46,7 +50,7 @@ export function createWorld(
         if (object instanceof THREE.Light) object.layers.enableAll();
     });
 
-    return { scene, fog, arm, ground, boxInfinity, boxPayload, heroPayload };
+    return { scene, fog, arm, ground, grid, inmoovGrid, boxInfinity, boxPayload, heroPayload };
 }
 
 export function disposeWorld(scene: THREE.Scene) {

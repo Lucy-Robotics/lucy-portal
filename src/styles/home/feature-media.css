@@ -8,7 +8,7 @@
     min-height: 0;
 }
 
-.home__feature-media img {
+.home__feature-media :is(img, video) {
     display: block;
 
     width: 100%;
@@ -34,13 +34,6 @@
     font-size: 0.85rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-}
-
-.home__feature-placeholder svg {
-    width: 8rem;
-    height: 8rem;
-
-    color: var(--color-border);
 }
 
 .home__feature-media--live {
@@ -71,7 +64,7 @@
     }
 }
 
-@media (min-width: 601px) and (max-height: 640px) {
+@media (min-width: 960px) and (max-height: 640px) {
     .home__feature-media--live .diagram__caption {
         display: none;
     }
@@ -82,40 +75,8 @@
         padding: 1rem;
     }
 
-    .home__feature-media--live .diagram__caption {
+    .home__feature-media--live .diagram__hint {
         display: none;
-    }
-
-    .home__feature-media--live .diagram__group,
-    .home__feature-media--live .diagram__chips {
-        gap: 0.375rem;
-    }
-
-    .home__feature-media--live .diagram__group-label {
-        font-size: 0.6875rem;
-    }
-
-    .home__feature-media--live .diagram__chip {
-        padding: 0.3rem 0.55rem;
-
-        font-size: 0.75rem;
-    }
-
-    .home__feature-media--live .diagram__connector {
-        height: 0.75rem;
-        margin: 0.125rem 0;
-    }
-}
-
-@media (max-width: 600px) and (max-height: 620px) {
-    .home__feature-media--live .diagram__connector {
-        display: none;
-    }
-
-    .home__feature-media--live .diagram__chip {
-        padding: 0.2rem 0.45rem;
-
-        font-size: 0.6875rem;
     }
 }
 
@@ -139,17 +100,13 @@
         stroke 0.15s ease;
 }
 
-.js-reveal .home__feature-media .diagram__edge:not(.diagram__edge--ghost) {
+.js-reveal .home__feature-media .diagram__edge {
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
 }
 
-.js-reveal .home__feature-media:not([data-revealed]) .diagram__edge:not(.diagram__edge--ghost) {
+.js-reveal .home__feature-media:not([data-revealed]) .diagram__edge {
     stroke-dashoffset: 1;
-}
-
-.js-reveal .home__feature-media:not([data-revealed]) .diagram__edge--ghost {
-    opacity: 0;
 }
 
 .js-reveal .home__feature-media .diagram__node--enter {
@@ -164,15 +121,11 @@
 }
 
 @media (max-width: 959px) {
-    .home__feature-media img {
-        object-position: center top;
-    }
-}
+    .home__feature-media :is(img, video) {
+        height: auto;
 
-@media (max-width: 560px) {
-    .home__feature-placeholder svg {
-        width: 5rem;
-        height: 5rem;
+        /* Keeps about its place until it loads, then its own ratio. */
+        aspect-ratio: auto 16 / 9;
     }
 }
 

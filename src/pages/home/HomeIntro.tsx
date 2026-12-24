@@ -23,10 +23,10 @@ export default function HomeIntro({ ref }: { ref: Ref<HTMLElement> }) {
                 <span className="text-highlight">ROS&nbsp;2</span>.
             </h2>
             <p className="home__description" data-reveal>
-                Lucy controls and simulates robots and integrates with
-                many tools, such as Gazebo simulation, RViz and a web control
-                panel. It is multiplatform and runs from a Python + Pixi
-                environment.
+                Control the SO-101 arm from LeRobot, or your own robot, the
+                same way on hardware and in simulation. See, move and
+                calibrate it from a web control panel, then build anything you
+                want on top with addons.
             </p>
 
             <ul className="home__points">

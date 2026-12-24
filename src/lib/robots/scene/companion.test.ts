@@ -67,3 +67,30 @@ test("the knock taps three times, the last hardest, and not under reduced motion
         assert.equal(companion.lookingAtViewer, false);
     }
 });
+
+test("the dance moves smoothly, and eases out when stopped", () => {
+    const { so101, rest, joints } = fakeArm();
+    const companion = createCompanion(so101, false);
+    companion.greet({ title: null, media: null, gesture: "dance" });
+    const pose = () => ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"].map((name) => joints[name].angle);
+    let last = pose();
+    let moved = 0;
+    const step = () => {
+        rest();
+        companion.step(DT, { free: true, jaws });
+        const now = pose();
+        now.forEach((angle, i) => {
+            assert.ok(Math.abs(angle - last[i]) < 0.05, `joint ${i} jumped by ${angle - last[i]}`);
+            moved = Math.max(moved, Math.abs(angle));
+        });
+        last = now;
+    };
+    for (let t = 0; t < 5.4; t += DT) step();
+    assert.ok(moved > 0.2, `moved ${moved}`);
+    companion.stop("knock");
+    assert.equal(companion.busy, true, "only stops the gesture named");
+    companion.stop("dance");
+    for (let t = 0; t < 0.5; t += DT) step();
+    assert.equal(companion.busy, false);
+    assert.ok(last.every((angle) => Math.abs(angle) < 1e-6), `ended at ${last}`);
+});

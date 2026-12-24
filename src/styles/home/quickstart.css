@@ -46,7 +46,7 @@ a.home__highlight:hover {
 
 .home__step-command {
     margin: 0.75rem 0 0;
-    padding: 0.85rem 1.25rem;
+    padding: 0.85rem 1rem;
     overflow-x: auto;
 
     border: var(--border-width) solid var(--color-border);
@@ -55,7 +55,7 @@ a.home__highlight:hover {
     color: var(--color-text-pri);
 
     font-family: var(--font-primary);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     white-space: pre;
 }
 
@@ -86,6 +86,10 @@ a.home__highlight:hover {
 @media (max-width: 959px) {
     .home__steps {
         text-align: left;
+    }
+
+    .home__step-command {
+        white-space: pre-wrap;
     }
 }
 

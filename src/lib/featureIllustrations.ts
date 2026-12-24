@@ -1,4 +1,4 @@
-const files = import.meta.glob<string>("../assets/features/*.{png,jpg,jpeg,webp,avif,svg,gif}", {
+const files = import.meta.glob<string>("../assets/features/*.{png,jpg,jpeg,webp,avif,svg,gif,mp4}", {
     eager: true,
     query: "?url",
     import: "default",

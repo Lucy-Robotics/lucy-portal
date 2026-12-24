@@ -14,7 +14,7 @@ export default function HomeQuickstart() {
             </p>
             <h2 id="home-quickstart-title" className="home__chapter-title" data-reveal>
                 Up and running in{" "}
-                <span className="text-highlight">four commands</span>.
+                <span className="text-highlight">three steps</span>.
             </h2>
 
             <ol className="home__steps">
@@ -35,20 +35,6 @@ export default function HomeQuickstart() {
             </ol>
 
             <div data-reveal>
-                <p className="home__quickstart-note">
-                    Then press Enter on{" "}
-                    <span className="home__highlight">
-                        Launch
-                    </span>{" "}
-                    and open{" "}
-                    <a
-                        href="http://localhost:4004"
-                        className="home__highlight"
-                    >
-                        http://localhost:4004
-                    </a>
-                    .
-                </p>
                 <p className="home__quickstart-note">
                     Only{" "}
                     <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer" className="home__highlight">

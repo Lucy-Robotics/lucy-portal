@@ -21,6 +21,11 @@
     line-height: 1.15;
 }
 
+/* The green words go to the next line together. */
+:is(.home__chapter-title, .home__features-title) .text-highlight {
+    display: inline-block;
+}
+
 .home__description {
     max-width: 38rem;
     margin: 1.75rem 0 0;
