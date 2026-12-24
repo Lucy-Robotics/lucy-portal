@@ -16,7 +16,7 @@ type InputScene = {
     plans: Plans;
     pointer: ReturnType<typeof createPointer>;
     inHero: () => boolean;
-    /* The arm or the box's logo moved by hand: takes it at a screen point if it can, then follows the mouse. */
+    /* The arm moved by hand: takes it at a screen point if it can, then follows the mouse. */
     hand: { take(x: number, y: number): boolean; drag(x: number, y: number): void; release(): void };
     activate: (robot: RobotName) => void;
     /* InMoov pressed: counted for his easter egg, where a second finger makes no click. */

@@ -22,8 +22,6 @@ type ViewScene = {
     humanoid: () => THREE.Object3D | null;
     /* The box's infinity away from the box: 0 gone, 1 there (scene/appearance.ts). */
     appear: () => number;
-    /* The box's infinity is being played with (scene/toss.ts), which places it. */
-    tossed: () => boolean;
 };
 
 export type ViewFrame = {
@@ -133,7 +131,7 @@ export function createView(s: ViewScene) {
             const slide = away && !held ? (1 - easeOutCubic(appear)) * LOGO_APPEAR.slide : (1 - arrive) * BOX_SLIDE;
             slid = away && !held && appear < 1;
             rest.copy(boxInfinity).setX(boxInfinity.x - slide);
-            if (!held && boxPick.idle && !s.tossed()) group.position.x = rest.x;
+            if (!held && boxPick.idle) group.position.x = rest.x;
             if (left && boxOnScreen && boxPick.idle) {
                 s.framing.place(0, box.width / box.height);
                 pinToBox(rest, box, drawRect, frame);
@@ -192,7 +190,7 @@ export function createView(s: ViewScene) {
                 const lead = payloads.includes(heroPayload) ? heroPayload : boxPayload;
                 const bounds = screenBounds(lead.infinity, camera, drawRect);
                 const size = Math.max(8, bounds.right - bounds.left);
-                const strength = lead === heroPayload || boxPick.state.holding || s.tossed() ? 1 : RESTING_GLOW;
+                const strength = lead === heroPayload || boxPick.state.holding ? 1 : RESTING_GLOW;
                 glowFilter = logoGlow(size, strength, glowRgb);
                 // Room for the wider shadow to fade out entirely.
                 const margin = Math.ceil(3 * glowReach(size).far) + 4;
