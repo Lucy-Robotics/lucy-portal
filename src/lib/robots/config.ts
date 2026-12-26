@@ -93,8 +93,8 @@ export const HOLD_OFFSET = { pan: -0.7, wrist: 0.6, roll: 0 };
 export const GRAB = {
     joints: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"],
     slop: 5, follow: 14, floor: 0.02,
-    // How far (m) its joints stay from the floor, the box's edges and, for its hand, its own base.
-    clear: { floor: 0.015, edge: 0.04, base: 0.045 },
+    // How far (m) its joints stay from the floor and, for its hand, its own base.
+    clear: { floor: 0.015, base: 0.045 },
     // Let go, it swings on with its speed (rad/s, up to `maxSpeed`), pulled back by a spring that goes from `loose`
     // to `firm` (rad/s) over `time` seconds. `friction` below 1 lets it overshoot.
     swing: { loose: 2.2, firm: 6, time: 0.6, friction: 0.95 },
@@ -102,20 +102,6 @@ export const GRAB = {
     posture: 2.5, // how fast it goes back to its own shape while held, so it isn't limp
     // The solver, per frame: metres per step at most, and damping against jitter at full stretch.
     iterations: 8, step: 0.04, damping: 0.03,
-};
-
-/* The box's infinity thrown by hand (scene/toss.ts). Gravity is lighter than ours, so its flight can be seen. */
-export const TOSS = {
-    gravity: 4, bounce: 0.55, friction: 0.35, softly: 0.12, // hits slower than `softly` (m/s) don't bounce
-    inertia: 0.14, // times its width squared
-    // In hand. `give` is how much the hand yields when the infinity runs into something, rather than it turning.
-    follow: 22, swingDrag: 3, maxPull: 25, give: 0.3,
-    maxSpeed: 3, maxSpin: 25, launchSpin: 4,
-    // Shaken faster than this (m/s) as the arm is let go, it flies out of the jaws.
-    escape: 0.35,
-    armRadius: 0.028, armPush: 0.005, // the arm pushes it out this far (m) per step at most
-    // Seconds still before it slides back (at `back`, see damp), or in play at most.
-    rest: 0.3, longest: 1.8, back: 7,
 };
 
 /* ---------------- the companion ---------------- */

@@ -15,7 +15,6 @@ export function createGrab(robot: THREE.Object3D & { joints: Record<string, unkn
     const speeds = new Map<string, number>(); // of the offsets, radians per second
     let loose = 0; // seconds since let go
     let hold: Hold | null = null;
-    let kept: Map<string, number> | null = null; // joint angles to swing from
     let cursor: THREE.Ray | null = null;
 
     const jointsBehind = (part: THREE.Object3D) => GRAB.joints.filter((name) => {
@@ -119,18 +118,8 @@ export function createGrab(robot: THREE.Object3D & { joints: Record<string, unkn
             hold = null;
         },
 
-        /* The pose under it is about to change: the arm swings to it from the one it has. */
-        keepPose() {
-            kept = new Map(GRAB.joints.map((name) => [name, joints[name].angle]));
-            loose = 0;
-        },
-
         /* With the arm posed this frame. Returns true while it still moves. */
         step(dt: number) {
-            if (kept) {
-                for (const [name, angle] of kept) offsets.set(name, angle - joints[name].angle);
-                kept = null;
-            }
             if (!hold && !offsets.size) return false;
             const before = new Map(offsets);
             const rest = new Map(GRAB.joints.map((name) => [name, joints[name].angle]));

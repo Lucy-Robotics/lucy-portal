@@ -58,7 +58,6 @@ export function createPointer(s: PointerScene) {
 
     return {
         hitTest,
-        onBoxLogo,
 
         /* The spot of the arm (or of the logo in its jaws) under a screen point. */
         armAt(x: number, y: number) {
