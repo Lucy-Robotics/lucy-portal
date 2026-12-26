@@ -541,24 +541,24 @@ async function dragArm(page: Page) {
     await page.mouse.move(x - 120, y - 60, { steps: 10 });
 }
 
-test("the arm can be moved by hand, and goes back once let go", async ({ page, isMobile }) => {
+test("in the box, dragging moves neither the arm nor the logo", async ({ page, isMobile }) => {
     test.skip(isMobile, "dragging scrolls the page on phones");
     await open(page);
     await scrollToBox(page);
-    // The arm looks at the mouse, so it is compared with the mouse at the same spot.
-    await page.mouse.move(20, 450);
-    const rest = await settle(page);
+    const { x, y } = (await settle(page)).boxLogo!;
+    const grabbed = () => page.evaluate(() => document.documentElement.classList.contains("robot-grabbed"));
 
     await dragArm(page);
-    const moved = await settle(page);
-    expect(moved.so101.left, "it follows the mouse").toBeLessThan(rest.so101.left - 30);
-    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
-
+    expect(await grabbed()).toBe(false);
     await page.mouse.up();
-    await page.mouse.move(20, 450);
-    const back = await settle(page);
-    expect([back.box.goal, back.logoOut], "a drag is not a click").toEqual([0, null]);
-    expect(Math.abs(back.so101.left - rest.so101.left)).toBeLessThan(3);
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y - 120, { steps: 10 });
+    expect(await grabbed()).toBe(false);
+    const { boxLogo } = await state(page);
+    expect(Math.hypot(boxLogo!.x - x, boxLogo!.y - y)).toBeLessThan(3);
+    await page.mouse.up();
 });
 
 test("in the hero, the arm can be moved by hand only once it has the logo", async ({ page, isMobile }) => {
@@ -578,51 +578,4 @@ test("in the hero, the arm can be moved by hand only once it has the logo", asyn
     expect(await grabbed()).toBe(true);
     await page.mouse.up();
     expect((await settle(page)).logoOut, "it keeps the logo").toBe("hero");
-});
-
-test("the box's logo can be thrown, bounces inside the box and goes back to its place", async ({ page, isMobile }) => {
-    test.skip(isMobile, "dragging scrolls the page on phones");
-    await open(page);
-    await scrollToBox(page);
-    await page.mouse.move(20, 450);
-    const home = (await settle(page)).boxLogo!;
-    const box = (await page.locator(".robot-showcase__frame").boundingBox())!;
-
-    await page.mouse.move(home.x, home.y);
-    await page.mouse.down();
-    for (let i = 1; i <= 10; i++) await page.mouse.move(home.x + i * 6, home.y - i * 22);
-    const lifted = (await state(page)).boxLogo!;
-    expect(lifted.y, "it follows the mouse").toBeLessThan(home.y - 40);
-    await page.mouse.up();
-    for (let i = 0; i < 12; i++) {
-        const { x, y } = (await state(page)).boxLogo!;
-        expect(x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height, `in the box at ${x}, ${y}`).toBe(true);
-        await page.waitForTimeout(80);
-    }
-    await page.mouse.move(20, 450);
-    const back = await settle(page);
-    expect(back.box.goal, "a throw is not a click").toBe(0);
-    expect(Math.hypot(back.boxLogo!.x - home.x, back.boxLogo!.y - home.y)).toBeLessThan(3);
-});
-
-test("shaking the arm sends the logo out of its jaws", async ({ page, isMobile }) => {
-    test.skip(isMobile, "dragging scrolls the page on phones");
-    await open(page);
-    await scrollToBox(page);
-    const home = (await settle(page)).boxLogo!;
-    await page.mouse.click(home.x, home.y);
-    expect((await settle(page)).box.holding).toBe(true);
-
-    const { x, y } = await movingPoint(page);
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i++) {
-        await page.mouse.move(x + i * 25, y - i * 5);
-        await page.waitForTimeout(16);
-    }
-    await page.mouse.up();
-    expect((await state(page)).box.holding).toBe(false);
-    await page.mouse.move(20, 450);
-    const back = await settle(page);
-    expect(Math.hypot(back.boxLogo!.x - home.x, back.boxLogo!.y - home.y)).toBeLessThan(3);
 });

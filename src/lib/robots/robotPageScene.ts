@@ -177,7 +177,6 @@ export async function createRobotPageScene(
         container, page, world, camera, framing, renderer, boxPick, accent,
         humanoid: () => inmoov?.humanoid ?? null,
         appear: () => appearance.level,
-        tossed: () => hand.onLogo,
     });
     const hero = createHero({
         page,
@@ -211,12 +210,11 @@ export async function createRobotPageScene(
         pointer,
         companion,
         inmoov: () => inmoov,
-        tossed: () => hand.logoOnScreen,
         reduceMotion,
     });
     const armEasing = new ArmEasing(so101);
-    // In the hero, only once it has the logo: a click is what gets it, and what visitors should try first.
-    const canGrab = () => rise >= 1 && !offScreen() && view < 0.05 && driver().settled
+    // Never in the box. In the hero, only once it has the logo: a click is what gets it, and what visitors should try first.
+    const canGrab = () => rise >= 1 && !offScreen() && !trackFrame?.boxed && view < 0.05 && driver().settled
         && (landed() ? !hero.busy() : hero.logoOut() !== null);
     const hand = createHand({
         camera,
@@ -228,13 +226,6 @@ export async function createRobotPageScene(
         boxInfinity,
         shape,
         canGrab,
-        box: () => (trackFrame?.boxed ? trackFrame.clipRect : null),
-        // The arm greets it with a snap of its jaws.
-        onLogoHome: () => companion.greet({ title: null, media: null }),
-        onShaken: () => {
-            hero.onBoxHold(false);
-            armEasing.start(1);
-        },
         wake: () => wake(),
     });
     const plans = createPlans({
@@ -318,9 +309,8 @@ export async function createRobotPageScene(
         const appearing = appearance.step(dt);
         const grabbed = hand.moveArm(dt);
         armEasing.step(dt);
-        const tossing = hand.moveLogo(dt);
         const waving = inmoov?.update(dt) ?? false;
-        return picking || (caught?.moving ?? false) || waving || greeting || appearing || grabbed || tossing;
+        return picking || (caught?.moving ?? false) || waving || greeting || appearing || grabbed;
     };
 
     // Once the hero is up, the slower work runs one piece per frame.
@@ -372,9 +362,8 @@ export async function createRobotPageScene(
         } else if (stations.perch !== null) {
             stations.greetAgain();
         } else if (landed()) {
-            if (hand.onLogo) hand.returnLogo(() => boxPick.toggle());
             // Away from the box, the infinity appears first, so the arm doesn't close on nothing.
-            else if (painter.away && boxPick.idle) appearance.summon(() => boxPick.toggle());
+            if (painter.away && boxPick.idle) appearance.summon(() => boxPick.toggle());
             else boxPick.toggle();
         } else if (inHero()) {
             hero.takeOrGiveBack();
