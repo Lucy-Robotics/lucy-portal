@@ -59,7 +59,7 @@ const Legal = () => {
           </ul>
           <p>
             Pour toute question relative à la protection des données :{" "}
-            <a href="mailto:contact@example.com">contact@example.com</a>. Vous
+            <a href="mailto:contact@lucy-robotics.com">contact@lucy-robotics.com</a>. Vous
             pouvez également saisir la CNIL (
             <a
               href="https://www.cnil.fr"
