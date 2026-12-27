@@ -138,3 +138,17 @@ jobs:
           for result in ${RESULTS}; do
             [ "${result}" = success ] || exit 1
           done
+
+  openproject:
+    name: OpenProject sync
+    needs: ci-ok
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    uses: Lucy-Robotics/.github/.github/workflows/openproject-sync.yaml@master
+    with:
+      required_check: ci-ok
+    secrets:
+      OPENPROJECT_TOKEN: ${{ secrets.OPENPROJECT_TOKEN }}
