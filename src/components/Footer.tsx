@@ -69,7 +69,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
             },
             {
                 text: "Contact",
-                href: "mailto:contact@example.com",
+                href: "mailto:contact@lucy-robotics.com",
             },
             {
                 text: "GitHub org",
