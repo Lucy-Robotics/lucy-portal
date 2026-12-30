@@ -115,6 +115,7 @@ async function settleDecorations(page: Page) {
         style.textContent = `
             body { background-image: none !important; }
             [data-reveal] { opacity: 1 !important; translate: none !important; transition: none !important; }
+            .robot-click-hint { position: absolute !important; }
         `;
         document.head.append(style);
     });

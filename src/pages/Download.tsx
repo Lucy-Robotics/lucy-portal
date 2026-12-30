@@ -1,46 +1,10 @@
-import { HiOutlineCube } from "react-icons/hi2";
-import { SiTmux } from "react-icons/si";
-
 import CommandTerminal from "../components/CommandTerminal.tsx";
 import ExternalLinkIcon from "../components/ExternalLinkIcon.tsx";
-import { GitIcon, LinuxIcon, PythonIcon, WindowsIcon } from "../components/svg/index.ts";
+import { LinuxIcon, WindowsIcon } from "../components/svg/index.ts";
 import { EXTERNAL_LINKS } from "../constants/Links.ts";
-import type { Icon } from "../types/icon.ts";
 import "../styles/download.css";
 
-const REQUIREMENTS: {
-    icon: Icon;
-    name: string;
-    href: string;
-}[] = [
-    {
-        icon: PythonIcon,
-        name: "Python 3",
-        href: EXTERNAL_LINKS.PYTHON,
-    },
-    {
-        icon: HiOutlineCube,
-        name: "Pixi",
-        href: EXTERNAL_LINKS.PIXI,
-    },
-    {
-        icon: GitIcon,
-        name: "Git",
-        href: EXTERNAL_LINKS.GIT,
-    },
-    {
-        icon: SiTmux,
-        name: "tmux",
-        href: EXTERNAL_LINKS.TMUX,
-    },
-];
-
-const LINUX_LINES = [
-    "git clone https://github.com/Lucy-Robotics/lucy",
-    "cd lucy",
-    "python3 install.py",
-    "lucy",
-];
+const LINUX_LINES = ["curl -fsSL https://lucy-robotics.com/install | sh", "lucy"];
 
 const Download = () => {
     return (
@@ -51,40 +15,10 @@ const Download = () => {
                 </h1>
 
                 <p className="download__subtext">
-                    Get Lucy running on your machine with a Python + Pixi
-                    setup.
+                    Get Lucy running on your machine.
                 </p>
-
-                <h2 className="download__section-title">Requirements</h2>
-
-                <p className="download__section-subtext">
-                    You only need Python, Pixi, Git and tmux on the host. The
-                    project environment is managed with Pixi.
-                </p>
-
-                <div className="download__requirements">
-                    {REQUIREMENTS.map(({ icon: Icon, name, href }) => (
-                        <a
-                            key={name}
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="chamfer download__requirement-card"
-                        >
-                            <Icon aria-hidden="true" />
-                            <span className="download__requirement-name">
-                                {name}
-                            </span>
-                        </a>
-                    ))}
-                </div>
 
                 <h2 className="download__section-title">Install &amp; Launch</h2>
-
-                <p className="download__section-subtext">
-                    Clone the repository, let the installer build everything,
-                    then launch Lucy.
-                </p>
 
                 <div className="download__install-grid">
                     <article className="chamfer download__install-card">
@@ -95,8 +29,7 @@ const Download = () => {
 
                         <div className="download__install-card-body">
                             <p className="download__install-text">
-                                Clone the repository, install the environment,
-                                build it, and then launch Lucy.
+                                Install Lucy, then launch it.
                             </p>
 
                             <CommandTerminal
