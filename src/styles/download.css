@@ -39,73 +39,6 @@
     line-height: 1.35;
 }
 
-.download__section-subtext {
-    margin: 0.75rem 0 0;
-
-    max-width: 32rem;
-
-    color: var(--color-text-sec);
-
-    font-size: var(--font-size-caption);
-    line-height: 1.6;
-}
-
-.download__requirements {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.25rem;
-
-    width: 100%;
-    margin-top: 2rem;
-}
-
-@media (max-width: 900px) {
-    .download__requirements {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-.download__requirement-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-
-    padding: 1.5rem 1.25rem;
-
-    text-decoration: none;
-}
-
-.download__requirement-card:hover,
-.download__requirement-card:focus-visible {
-    --chamfer-border: var(--color-highlight);
-}
-
-.download__requirement-card svg {
-    width: 2rem;
-    height: 2rem;
-
-    color: var(--color-highlight);
-}
-
-.download__requirement-name {
-    color: var(--color-text-pri);
-
-    font-size: 1.05rem;
-    font-weight: var(--font-weight-bold);
-}
-
-.download__requirement-card:hover .download__requirement-name,
-.download__requirement-card:focus-visible .download__requirement-name {
-    color: var(--color-highlight);
-}
-
-@media (max-width: 640px) {
-    .download__requirements {
-        grid-template-columns: 1fr;
-    }
-}
-
 .download__install-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -178,13 +111,13 @@
 
 .download__terminal-body {
     margin: 0;
-    padding: 1rem 3rem 1rem 1.25rem;
+    padding: 1rem 3rem 1rem 1rem;
     overflow-x: auto;
 
     color: var(--color-text-pri);
 
     font-family: var(--font-primary);
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     line-height: 1.7;
     text-align: left;
 }
@@ -197,7 +130,8 @@
 
 .download__terminal-line {
     display: block;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .download__terminal-prompt {
@@ -297,7 +231,6 @@ a.download__highlight:hover {
 
     .download__subtext,
     .download__section-title,
-    .download__section-subtext,
     .download__install-footer {
         text-align: center;
         margin-left: auto;
@@ -306,10 +239,5 @@ a.download__highlight:hover {
 
     .download__terminal-body {
         font-size: 0.75rem;
-    }
-
-    .download__terminal-line {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
     }
 }

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { QUICKSTART_STEPS } from "../../constants/home/quickstartSteps.ts";
 import "../../styles/home/chapter.css";
 import "../../styles/home/quickstart.css";
@@ -14,7 +15,7 @@ export default function HomeQuickstart() {
             </p>
             <h2 id="home-quickstart-title" className="home__chapter-title" data-reveal>
                 Up and running in{" "}
-                <span className="text-highlight">three steps</span>.
+                <span className="text-highlight">two steps</span>.
             </h2>
 
             <ol className="home__steps">
@@ -36,19 +37,11 @@ export default function HomeQuickstart() {
 
             <div data-reveal>
                 <p className="home__quickstart-note">
-                    Only{" "}
-                    <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer" className="home__highlight">
-                        Git
-                    </a>
-                    ,{" "}
-                    <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" className="home__highlight">
-                        Python
-                    </a>
-                    {" "}and{" "}
-                    <a href="https://pixi.sh/latest/installation/" target="_blank" rel="noopener noreferrer" className="home__highlight">
-                        Pixi
-                    </a>{" "}
-                    are required.
+                    For Linux and macOS. On Windows, get{" "}
+                    <Link to="/download" className="home__highlight">
+                        Lucy.exe
+                    </Link>
+                    .
                 </p>
             </div>
         </section>

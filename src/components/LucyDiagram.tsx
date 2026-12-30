@@ -158,7 +158,7 @@ function Drawing({ layout, active, setActive }: { layout: Layout; active: NodeId
                                 textAnchor="middle"
                                 dominantBaseline="central"
                             >
-                                {line}
+                                {line}{" "}
                             </text>
                         ))}
                     </g>
