@@ -57,6 +57,10 @@ const columns: { title: string; links: FooterLink[] }[] = [
                 text: "Mentions légales",
                 href: "/legal",
             },
+            {
+                text: "Android app privacy",
+                href: "/privacy/android",
+            },
         ],
     },
     {

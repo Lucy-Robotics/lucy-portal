@@ -6,5 +6,6 @@ export const ROUTES = [
     "/roadmap",
     "/accessibility",
     "/legal",
+    "/privacy/android",
     "/does-not-exist",
 ];

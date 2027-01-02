@@ -153,6 +153,17 @@ const pages: PageReport[] = [
     ],
     gaps: [],
   },
+  {
+    name: "Android app privacy",
+    path: "/privacy/android",
+    level: "Good",
+    summary: "Privacy policy of the Android app, in short sections.",
+    done: [
+      "Section headings for each topic",
+      "Accessible links to email and Google's privacy policy",
+    ],
+    gaps: [],
+  },
 ];
 
 const siteWide = {
