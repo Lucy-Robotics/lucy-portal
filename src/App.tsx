@@ -17,6 +17,7 @@ const FeedbackEditor = lazy(() => import("./pages/FeedbackEditor"));
 const FeedbackResults = lazy(() => import("./pages/FeedbackResults"));
 const Accessibility = lazy(() => import("./pages/Accessibility"));
 const Legal = lazy(() => import("./pages/Legal"));
+const AndroidPrivacy = lazy(() => import("./pages/AndroidPrivacy"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const FrontChannelLogout = lazy(() => import("./pages/FrontChannelLogout"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -45,6 +46,7 @@ const App = () => {
                         <Route path="/feedback/:formId/results" element={<FeedbackResults />} />
                         <Route path="/accessibility" element={<Accessibility />} />
                         <Route path="/legal" element={<Legal />} />
+                        <Route path="/privacy/android" element={<AndroidPrivacy />} />
                         <Route path="*" element={<NotFound />} />
                     </Route>
                 </Routes>
