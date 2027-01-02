@@ -27,7 +27,7 @@ const AndroidPrivacy = () => {
         <h2 id="privacy-phone">2. What stays on your phone</h2>
         <div className="chamfer legal-card">
           <ul>
-            <li>The calibrations, robot configurations and poses you save, and the settings of the control panel.</li>
+            <li>The robot configurations and poses you save, and the settings of the control panel.</li>
             <li>Technical logs of the robot software, of a limited size, to find the cause of a problem.</li>
           </ul>
           <p>
@@ -42,13 +42,9 @@ const AndroidPrivacy = () => {
         <div className="chamfer legal-card">
           <ul>
             <li>
-              <strong>The robot arm</strong>, by USB, once you allow it. The app reads the position, voltage and
-              temperature of its motors and sends them movements.
-            </li>
-            <li>
               <strong>Your local network</strong>, only if you open the control panel to it in the settings. By default
               the panel answers on the phone alone. Once it is open there is no password: anyone on that network can
-              see the panel and move the robot. Use a network you trust.
+              see the panel and move the simulated robot. Use a network you trust.
             </li>
             <li>
               <strong>A web address you type yourself</strong>, when you load a colour theme from it. That website then
@@ -56,8 +52,8 @@ const AndroidPrivacy = () => {
             </li>
           </ul>
           <p>
-            The app asks to show notifications so that you can stop the arm while the app is in the background. It uses
-            neither the camera, the microphone, your location nor your contacts.
+            The app simulates a robot arm and connects to no device. It uses neither the camera, the microphone, your
+            location nor your contacts.
           </p>
         </div>
       </section>
@@ -79,7 +75,7 @@ const AndroidPrivacy = () => {
       <section className="legal-section" aria-labelledby="privacy-children">
         <h2 id="privacy-children">5. Children</h2>
         <div className="chamfer legal-card">
-          <p>The app can control a machine that may injure. It is not meant for children.</p>
+          <p>The app is a robotics tool for adults. It is not meant for children.</p>
         </div>
       </section>
 
